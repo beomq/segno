@@ -1,0 +1,47 @@
+Segno 1.0 (12) · iPhone과 iPad에서 같은 넘김 기록 쓰기
+한국어 / English / 日本語 / Español / Português (Brasil)
+
+한국어
+1. 같은 Apple 계정과 iCloud Drive를 쓰는 두 기기에서 ‘설정 → iCloud로 넘김 기록 동기화’를 켜세요.
+2. 양쪽에서 같은 segno-walk.pdf를 한 번씩 가져오세요. PDF와 반주, YouTube 링크는 동기화되지 않습니다.
+3. iPhone에서 ‘기록 → 직접 기록 → 줄마다’를 선택하고 재생하세요. 첫 줄은 0초에 시작합니다. 둘째 줄부터 새 줄을 시작할 때마다 ‘다음 줄 기록’을 누르세요. 이미 기록이 있다면 이 단계는 건너뜁니다.
+4. iPad에서 같은 악보를 열고 재생하세요. 영상은 필요할 때만 ‘반주’에서 엽니다. 기록이 안 보이면 양쪽에서 ‘다시 확인’을 누르고 ‘내 악보’로 돌아가 다시 여세요.
+5. ‘배치’에서 한 화면에 두 줄을 표시해 보세요. 첫 줄이 끝나도 화면은 그대로입니다. 셋째 줄을 시작할 때 넘어갑니다. 전체화면 아래의 선은 넘기기 3초 전에 금색으로 바뀌고 마지막 장에서 사라집니다.
+
+영상은 직접 만든 연습 악보를 두 줄씩 보여 줍니다. YouTube에 맞춰 기록한 약 5.4초, 10.9초, 17.6초를 사용했습니다. 인쇄된 시각은 동봉한 연습 음원을 위한 예시입니다. 영상에는 연습 음원과 다른 시각이 적용됩니다.
+
+English
+1. Use the same Apple Account with iCloud Drive on both devices. Turn on “Settings → Sync page turns with iCloud” on each.
+2. Import the same segno-walk.pdf once on each device. The PDF, backing tracks and YouTube links stay on the device where you added them.
+3. On iPhone, choose “Timing → Manual → Each line” and press play. The first line starts at zero. Tap “Mark next line” as each new line begins. Skip this step if you already have saved turns.
+4. On iPad, open the score and press play. Open “Media” only if you want accompaniment. Missing marks? Tap “Check again” on both devices and reopen the score from “My scores”.
+5. Choose two lines in “Layout”. The first page stays up through the second line and turns when the third starts. In full screen the thin bar turns gold three seconds before each turn and disappears on the last page.
+
+The silent demo uses marks at about 5.4, 10.9 and 17.6 seconds, recorded while playing a YouTube video. The times printed on this original exercise refer to the included practice track.
+
+日本語
+1. 両方の端末で同じApple Accountを使い、iCloud Driveをオンにします。それぞれの端末で「設定 → 譜めくりの記録をiCloudで同期」をオンにします。
+2. 両方の端末に同じ segno-walk.pdf を一度ずつ読み込みます。PDF、伴奏音源、YouTubeのリンクは同期されません。
+3. iPhoneで「記録 → 手動 → 段ごと」を選び、再生します。1段目は0秒から始まります。2段目以降は、各段の弾き始めに「次の段を記録」をタップします。すでに記録があれば、この手順は不要です。
+4. iPadで同じ楽譜を開いて再生します。動画が必要なときは「伴奏」から開きます。記録が表示されない場合は、両方の端末で「もう一度確認」をタップしてから「マイ楽譜」で楽譜を開き直します。
+5. 「表示」で2段にすると、3段目の開始時にページが切り替わります。全画面では、譜めくりの3秒前に下のバーが金色に変わり、最終ページで消えます。
+
+無音のデモ動画では、YouTubeの再生に合わせて約5.4秒、10.9秒、17.6秒に記録しました。自作の練習曲に印刷した時刻は、同梱の練習用音源に合わせたものです。
+
+Español
+1. Usa la misma cuenta de Apple y activa iCloud Drive en ambos dispositivos. En cada uno, abre «Ajustes» y activa «Sincronizar marcas con iCloud».
+2. Importa el mismo archivo segno-walk.pdf una vez en cada dispositivo. El PDF, las pistas de acompañamiento y los enlaces de YouTube se guardan solo en el dispositivo donde los añades.
+3. En el iPhone, elige «Marcar → Manual → Por línea» e inicia la reproducción. La primera línea empieza en el segundo cero. A partir de la segunda, toca «Marcar línea» al empezar cada línea. Si ya tienes marcas guardadas, omite este paso.
+4. En el iPad, abre la partitura e inicia la reproducción. Si quieres acompañamiento, abre «Audio». Si faltan marcas, toca «Volver a comprobar» en ambos dispositivos y vuelve a abrir la partitura desde «Mis partituras».
+5. Elige dos líneas en «Vista». La página pasa al empezar la tercera línea. En pantalla completa, la barra inferior se vuelve dorada tres segundos antes de pasar de página y desaparece en la última.
+
+La demostración no tiene sonido. Las marcas se guardaron aproximadamente a los 5,4, 10,9 y 17,6 segundos al reproducir un vídeo de YouTube. Los tiempos impresos en este ejercicio original corresponden a la pista de práctica incluida.
+
+Português (Brasil)
+1. Use a mesma Conta Apple e ative o iCloud Drive nos dois aparelhos. Em cada um, abra “Ajustes” e ative “Sincronizar viradas pelo iCloud”.
+2. Importe o mesmo arquivo segno-walk.pdf uma vez em cada aparelho. O PDF, as faixas de acompanhamento e os links do YouTube ficam apenas no aparelho em que foram adicionados.
+3. No iPhone, escolha “Marcar → Manual → Por linha” e inicie a reprodução. A primeira linha começa no segundo zero. A partir da segunda, toque em “Marcar linha” no início de cada linha. Pule esta etapa se já tiver marcações salvas.
+4. No iPad, abra a partitura e inicie a reprodução. Se quiser acompanhamento, abra “Áudio”. Se as marcações não aparecerem, toque em “Verificar de novo” nos dois aparelhos e reabra a partitura em “Minhas partituras”.
+5. Escolha duas linhas em “Layout”. A página vira quando a terceira linha começa. Em tela cheia, a barra inferior fica dourada três segundos antes da virada e desaparece na última página.
+
+A demonstração é silenciosa. As marcações foram salvas por volta de 5,4, 10,9 e 17,6 segundos durante a reprodução de um vídeo do YouTube. Os tempos impressos neste exercício original correspondem à faixa de prática incluída.

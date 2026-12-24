@@ -1,0 +1,88 @@
+set	id	systems	signs	order	excluded	sha256	url
+sor	2	3	1S 2B 3E	1,2,1,2,3,2,3		a70d0734cd9d7e280bf2529b95c94fbe64529729c2344e866b95d3d63d53d4d7	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no2/sorf_op35_no2-a4.pdf
+sor	3	5	2B 5E	1,2,1,2,3,4,5,2,3,4,5		8f535e71e5e8af9e2b5f9535f445575d59e6e3849cef5f5cbf3e678f6a5b3905	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no3/sorf_op35_no3-a4.pdf
+sor	4	6		1,2,3,4,5,6		dc6bdc1b88c3d1f2f902f475bad1a1a63f73d70c32933dffeb305231ba0c29c7	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no4/sorf_op35_no4-a4.pdf
+sor	5	10	4E 5S 10E	1,2,3,4,1,2,3,4,5,6,7,8,9,10,5,6,7,8,9,10		d9d02bacefacfd487bf610aa2fc6a3b61aafb75e2937ea273fbf70fd7fe19bb5	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no5/sorf_op35_no5-a4.pdf
+sor	6	3		1,2,3		307bf91daa4bdd2f25b1f91481311e4e22627c0d63112baa38cb762f78208667	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no6/sorf_op35_no6-a4.pdf
+sor	7	18		1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18		861c16edc73923a714c130145708787724abed3a63da0a31f2cdff4843022820	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no7/sorf_op35_no7-a4.pdf
+sor	8	8	2S 3E 4S 4E 5S 5B 6B 8E	1,2,3,2,3,4,5,6,5,6,7,8,6,7,8		8c95006864338f9d252fb33e3f811112b0289554662291b1d779ffed99bf3811	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no8/sorf_op35_no8-a4.pdf
+sor	9	12		1,2,3,4,5,6,7,8,9,10,11,12		9a87ac43c68ad0cda353fe079703417e9ed54dbc07c8cc47968a65ed8c2b7e35	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no9/sorf_op35_no9-a4.pdf
+sor	10	8		1,2,3,4,5,6,7,8		eb4c5ecfa38dd3da86f52274f5a4f6781adc62c8364617c82ee654e2b3898754	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no10/sorf_op35_no10-a4.pdf
+sor	11	5		1,2,3,4,5		57d064e08f2a3238718c4ccd8c601cc7a150cd2a94fd5bb96e34ab038d4b2962	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no11/sorf_op35_no11-a4.pdf
+sor	12	6		1,2,3,4,5,6		453c80c753740df208d395ce265bdb251ae0d8b9c4cb94825031fe99c38d5ced	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no12/sorf_op35_no12-a4.pdf
+sor	13	8		1,2,3,4,5,6,7,8		aec54df495b1256c9c9a7b456057d3463a449a84e7840f6cb1e87f9e8c9de1aa	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no13/sorf_op35_no13-a4.pdf
+sor	15	4	2B 4E	1,2,1,2,3,4,2,3,4		e4068eeba91332b9cb072aa4301b08257323eb55c66586154593c4085e79e4b8	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no15/sorf_op35_no15-a4.pdf
+sor	16	15		1,2,3,4,5,6,7,8,9,10,11,12,13,14,15		7f41d20ca2ebf63932e0eeb6af0cb2b382d8d4480300475a9b7a2a95015653ed	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no16/sorf_op35_no16-a4.pdf
+sor	17	8		1,2,3,4,5,6,7,8		02b1ea4bf6c5542d46246e75341e4cc4b402866871392689253bcf5fb2bb1d5a	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no17/sorf_op35_no17-a4.pdf
+sor	18	8		1,2,3,4,5,6,7,8		02523500804cd4b3c1ca0af8cb5e43a2db47b5d958b380525ecec1d8dee47f25	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no18/sorf_op35_no18-a4.pdf
+sor	19	9		1,2,3,4,5,6,7,8,9		6a3c42d5a5bc15f9aed8c68a7f25d9b95b46bf30373f64dac67b4f1b8320c836	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no19/sorf_op35_no19-a4.pdf
+sor	20	14		1,2,3,4,5,6,7,8,9,10,11,12,13,14		da39bca38c80fab20d3ca52df4df5f4f6b5348d9c5ab6373138ccd4b6df77e7d	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no20/sorf_op35_no20-a4.pdf
+sor	21	6		1,2,3,4,5,6		719085a14f299fd8662f3c5b83779504271373a7a1cbd1fa660846614d7d261c	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no21/sorf_op35_no21-a4.pdf
+sor	22	8	3S 8E	1,2,3,4,5,6,7,8,3,4,5,6,7,8		7acb8da542d320a2ff1400983c98176a734cc8483353507d57cb49944da3401d	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no22/sorf_op35_no22-a4.pdf
+sor	23	12	4E	1,2,3,4,1,2,3,4,5,6,7,8,9,10,11,12		1474968076dc52ef53a74ce3a9c7c0bd830adf21e854821436de5a0344ae00c6	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no23/sorf_op35_no23-a4.pdf
+sor	24	18		1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18		39fc87b54557047134d4c058a0191046df7daec04e83376ba646ff00a3c03929	https://www.mutopiaproject.org/ftp/SorF/O35/sorf_op35_no24/sorf_op35_no24-a4.pdf
+keyboard	113	5	3B 5E	1,2,3,1,2,3,4,5,3,4,5		aafdce6a00ee160f09d661ba711bf3a5c7ab2fe8ff7e21b245031e5b71277d86	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh113/anna-magdalena-03/anna-magdalena-03-a4.pdf
+keyboard	114	6	3E 4S 6E	1,2,3,1,2,3,4,5,6,4,5,6		6b34ba44122d9694156a113c749eee0bf3232f54ead431a44be6f2a1b6f32c8b	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh114/anna-magdalena-04/anna-magdalena-04-a4.pdf
+keyboard	114tab	8	4E 5S 8E	1,2,3,4,1,2,3,4,5,6,7,8,5,6,7,8		f042b5e9e734cff352e444bf86662ee4919e8e281c040b21d95ee2aad42f46f0	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh114/anna-magdalena-04-guitar-tab/anna-magdalena-04-guitar-tab-a4.pdf
+keyboard	116	6	3B 6E	1,2,3,1,2,3,4,5,6,3,4,5,6		a1606be224bd4264cdab8161ef7aeff1be72fae284cce83bbf89c3972ac85ca8	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh116/anna-magdalena-07/anna-magdalena-07-a4.pdf
+keyboard	117b	5	3B 5E	1,2,3,1,2,3,4,5,3,4,5		0c47fda0e36d592605639faebbc87d7db2d346ee4be2863cd85e3d9d581aef85	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh117b/BWV-117b/BWV-117b-a4.pdf
+keyboard	118	4	2E 2S 4E	1,2,1,2,3,4,2,3,4		7f0e9a1765897d1ee088a18c7daf851c6de037b25e278880cee15e34f3a5f0b6	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh118/BWV-118/BWV-118-a4.pdf
+keyboard	119	4	1E 2S 4E	1,2,3,4,2,3,4		3e4d8e4e02fa67709c2729713af5f20868069cefd7606325f71dd90920b314b1	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh119/BWV-119/BWV-119-a4.pdf
+keyboard	120	4	2B 4E	1,2,1,2,3,4,2,3,4		86435e170268a04201966492e120371348abbc7d77712221e362b91d97832eeb	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh120/BWV-120/BWV-120-a4.pdf
+keyboard	121	3	2B 3E	1,2,1,2,3,2,3		63ba508cad84451a0319ef999f3e70a1dad5d1df28560d2f917ea7ef1758ec31	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh121/BWV-121/BWV-121-a4.pdf
+keyboard	126	4	2B 4E	1,2,1,2,3,4,2,3,4		ce856121b2af534253655488231f8509862522c7eb92b32114de2f6f4c74388d	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh126/anna-magdalena-22/anna-magdalena-22-a4.pdf
+keyboard	127	8	3B 8E	1,2,3,1,2,3,4,5,6,7,8,3,4,5,6,7,8		0a078e3fa2aa9bbc3541684ae127eb93b20af66644069dd662505b24b19d02b4	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh127/BWV-127/BWV-127-a4.pdf
+keyboard	128	4	2B 4E	1,2,1,2,3,4,2,3,4		517e15f8a4199da2443e2f1623f0e4a47832905fe18a996a861c270615380a5c	https://www.mutopiaproject.org/ftp/BachJS/BWVAnh128/BWV-128/BWV-128-a4.pdf
+extra20	school-01	3	1E 2S 2E 3S 3E		jump	6c59d343cbe4699034ddc1336266cdcac235fd4f8750bdfaaa7cf60f9c60eb40	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-01/guitar-skole-no-01-a4.pdf
+extra20	school-06	4	1E 2S 2E 3S 3E 4S 4E		jump	dc1dd6785fd944ebe442b70e225f55d6a44df0923c6a3ccd458741c0a34e7839	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-06/guitar-skole-no-06-a4.pdf
+extra20	school-08	4	2E 3S 4E	1,2,1,2,3,4,3,4		1717aa24981f5268cf3f0c4a82e7b9f823ab960343141c6a81158366758e33ca	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-08/guitar-skole-no-08-a4.pdf
+extra20	school-11	4	2B 4E	1,2,1,2,3,4,2,3,4		3580dd5b29c26ae17caae07bc2462dd472562c30bd2ad7972d5149e632a13645	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-11/guitar-skole-no-11-a4.pdf
+extra20	school-13	8		1,2,3,4,5,6,7,8		8e86e50b0d7617a67f5662113cd573bd0583a1d5e0c9da1facb62ebf220dab7d	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-13/guitar-skole-no-13-a4.pdf
+extra20	school-15	5		1,2,3,4,5		2792101df9342dff04fbeb8509161488c5d102d12d6c64025b9f1a748597ec44	https://www.mutopiaproject.org/ftp/CarcassiM/guitar-skole-no-15/guitar-skole-no-15-a4.pdf
+extra20	school-17	6	2B 3E 4S 5B 6E		jump	e6a1c8943f23a76fc08923895cae4a0b0e737c3fb55ff83998461c2a31b22ddc	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-17/guitar-skole-no-17-a4.pdf
+extra20	school-19	7	2E	1,2,1,2,3,4,5,6,7		ba829770e89d975365f870b8e47b15e6d10fc7cba44fc0ddbc8396c66e4569a2	https://www.mutopiaproject.org/ftp/CarcassiM/guitar-skole-no-19/guitar-skole-no-19-a4.pdf
+extra20	school-20	6		1,2,3,4,5,6		d7304d8cd4da6324e1c2787b85ee31f0d23f98ce10f6a72f2d68a6f151d10c87	https://www.mutopiaproject.org/ftp/CarulliF/guitar-skole-no-20/guitar-skole-no-20-a4.pdf
+extra20	school-22	5	2B 4B 5E		jump	eac4b268a4cec00b59314084dc9cb680c0bdea925876943012d72bb532cf3044	https://www.mutopiaproject.org/ftp/CarcassiM/guitar-skole-no-22/guitar-skole-no-22-a4.pdf
+extra20	piano-01	4	2B 3E	1,2,1,2,3,2,3,4		d65e0d8132da464b7c2f1e2f1c7b649946f89b8596b95e7373c454d0d223d319	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-01/25EF-01-a4.pdf
+extra20	piano-02	5	1S 2E 2S 5E	1,2,1,2,3,4,5,2,3,4,5		38e77d34af818774ff888a7ba64637b8820b0ace4e7ece5aa67c0d157cd2a661	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-02/25EF-02-a4.pdf
+extra20	piano-03	4	1S 2E	1,2,1,2,3,4		278500ead2c9f578a6a7158fd382ecf7210cc89cf063b643026661044bddd43c	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-03/25EF-03-a4.pdf
+extra20	piano-04	5	2S 3B 5E	1,2,3,2,3,4,5,3,4,5		42fa49948bbe6f04583b6a660fe7ee8c4743474ce0ee8ce5e757839b6765c26a	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-04/25EF-04-a4.pdf
+extra20	piano-05	4	2E 3S 4E	1,2,1,2,3,4,3,4		a94740fa90a20752564b103456b6bae941cd65c0539bbab2db239e08b20e7301	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-05/25EF-05-a4.pdf
+extra20	study-01	10		1,2,3,4,5,6,7,8,9,10		f64ea0a78ec0a9b4592cb02560b0b0cd24e111e4f175d0608c29bb3c96d1243e	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-01/carcassi-op60-01-a4.pdf
+extra20	study-02	12	5S 12E	1,2,3,4,5,6,7,8,9,10,11,12,5,6,7,8,9,10,11,12		53457252cdc5962cca10bc7fdc9751f9340421f67d2f08bc6d502ba3f4a76e3c	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-02/carcassi-op60-02-a4.pdf
+extra20	study-03	8	3B 8E	1,2,3,1,2,3,4,5,6,7,8,3,4,5,6,7,8		d90e5dd5367d859bb15ef15a82c59cdc8209f60a20d4867f3a26259c29b474bb	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-03/carcassi-op60-03-a4.pdf
+extra20	study-04	8	3S 8E	1,2,3,4,5,6,7,8,3,4,5,6,7,8		933aecf000cdb58a8f122060c5a8392a0fead5abade2e2fcd0579ce5eac6a24f	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-04/carcassi-op60-04-a4.pdf
+extra20	study-05	8		1,2,3,4,5,6,7,8		ba0e7148a18ce43b933c832246192031e79e871fe99f0fbb0df808b7f0e9bd94	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-05/carcassi-op60-05-a4.pdf
+extra14	piano-06	3	2E		jump	cb1f238292b6164eeff7425aea36ce3ffbc07cbb734d7aaa0dab5c9176d02fa8	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-06/25EF-06-a4.pdf
+extra14	piano-07	4	2E		jump	ebf5caf9766509f518f848863e712266b253aabf3a664e8d0f7ed7725d48b72d	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-07/25EF-07-a4.pdf
+extra14	piano-08	5	3E		jump	69b7e2e74694d81603eb75ac683aff68d3b12471e8c2dccc662630cb98acaee4	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-08/25EF-08-a4.pdf
+extra14	piano-09	7	4S 5E	1,2,3,4,5,4,5,6,7		819b7c94b1a0c61583b1977b0144fa41bcfb3ff6c0530e23bf2fc0034de5fcbf	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-09/25EF-09-a4.pdf
+extra14	piano-10	5	2B 5E	1,2,1,2,3,4,5,2,3,4,5		4f1ad5a19a76b69f5aebabc621258fbd4aac9abdbf4a34c1a6bc457f386807dd	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-10/25EF-10-a4.pdf
+extra14	piano-11	4	1S 2B 3E	1,2,1,2,3,2,3,4		303f658e2be3029766fa1174af67e7e35191fd0e42a3ad0dc0d76093e9146220	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-11/25EF-11-a4.pdf
+extra14	piano-12	10		1,2,3,4,5,6,7,8,9,10		67ae554980bba36e0b337f8e0096e4a487eec99215ff991aca58639d4dded0a0	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-12/25EF-12-a4.pdf
+extra14	study-06	8		1,2,3,4,5,6,7,8		0f5099dc48363286a7f387e5e24edfa65a75f2c3bd812b2988d4832ee8e77802	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-06/carcassi-op60-06-a4.pdf
+extra14	study-07	14	5S 14E	1,2,3,4,5,6,7,8,9,10,11,12,13,14,5,6,7,8,9,10,11,12,13,14		692bcec3596896b1c6d3365a77561c92a694992c2d335594720298ce8445f71f	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-07/carcassi-op60-07-a4.pdf
+extra14	study-08	6	2E 3S 6E	1,2,1,2,3,4,5,6,3,4,5,6		49d300f31d042544f8e0328b74e0047c8dfcfeb79bbc136947971c82e50e2e3b	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-08/carcassi-op60-08-a4.pdf
+extra14	study-09	13	13E	1,2,3,4,5,6,7,8,9,10,11,12,13,1,2,3,4,5,6,7,8,9,10,11,12,13		6e10b3ce9d1eb053e3b01435d72ee5ef97317e249b63e0f4b9905821ad3a5f6f	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-09/carcassi-op60-09-a4.pdf
+extra14	study-10	7	3E 4S		unclosed	eed8c011ef17ce7c71e85549c937b88fb494d741275ea6412bea297560c1277a	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-10/carcassi-op60-10-a4.pdf
+extra14	study-11	6		1,2,3,4,5,6		777ad181e3f271bfddd07a1875dbf348ec886a0b17eb281e0ee571c4b1cc54de	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-11/carcassi-op60-11-a4.pdf
+extra14	study-12	10	5S		unclosed	cfde01b9eafce9410d3aa951c1517a6ef4962bd1bc0c78fc796b872bb637164a	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-12/carcassi-op60-12-a4.pdf
+final19	piano-13	5	2S 3E 4S 5E	1,2,3,2,3,4,5,4,5		49defcba5ae5471533c98744d4cb7d8ed65ace77673ea6e6ae4e18016fddd252	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-13/25EF-13-a4.pdf
+final19	piano-14	5	1S 2B 4E 5S 5E		jump	166c40d7f8968fa6fe87f2b79db7116d357dfe9a91962a43f58428dbab534e43	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-14/25EF-14-a4.pdf
+final19	piano-15	8	4E	1,2,3,4,1,2,3,4,5,6,7,8		96c1dd8bcc4fbc167428800c24e5db41f3e27e2e25e9eb4604bc781fb7d386ca	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-15/25EF-15-a4.pdf
+final19	piano-16	5	3E 3S 5E	1,2,3,1,2,3,4,5,3,4,5		c840a4b536e11ab8a5c4278a1d867f2be76c234d48c6b57855d3fb7a526446ff	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-16/25EF-16-a4.pdf
+final19	piano-17	5	1S 2E 3S 5E	1,2,1,2,3,4,5,3,4,5		babe300ced7e46b45945d3266fe0e8a20b7f589c4fcc01b0a97fcc843afddf08	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-17/25EF-17-a4.pdf
+final19	piano-18	6	2S 5E	1,2,3,4,5,2,3,4,5,6		eeba38b4d61e91eb7113025fc11a9c32eec10a2ccad75b25f0a3cd65b16c4c7c	https://www.mutopiaproject.org/ftp/BurgmullerJFF/O100/25EF-18/25EF-18-a4.pdf
+final19	study-13	10	4B		unclosed	2109ba2089b50488637bb5925d824b089c7b3ae7a17091ba608bb6c8bc67cba8	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-13/carcassi-op60-13-a4.pdf
+final19	study-14	9		1,2,3,4,5,6,7,8,9		613b59d8dff61778a4262d1812f6c519292758e14107fd6877c26bef83f287a7	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-14/carcassi-op60-14-a4.pdf
+final19	study-15	20	4E	1,2,3,4,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20		9b3c04e324ce86048910fcc23f898c12af3bbf4f3a0dd4fefa1c7f1c0d465602	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-15/carcassi-op60-15-a4.pdf
+final19	study-16	5	2E 3S 5E	1,2,1,2,3,4,5,3,4,5		0968244881f213eed8d6b80e42ec939d10911f82edd6f6fc731752ff8e951011	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-16/carcassi-op60-16-a4.pdf
+final19	study-17	9	4B 8E	1,2,3,4,1,2,3,4,5,6,7,8,4,5,6,7,8,9		0c3a6d1c297a4a9c1193e20157d969e4cdc1171645126a2531967fdff18c14ad	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-17/carcassi-op60-17-a4.pdf
+final19	study-18	8	3B		unclosed	32e99b9717eadf0e826f571b31648d6314d5414018522e76961aceaefb83f467	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-18/carcassi-op60-18-a4.pdf
+final19	study-19	12		1,2,3,4,5,6,7,8,9,10,11,12		10e93ec1951db2c110df32224663a54800947a47bf3dea2117eb7b50f8a6e1a7	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-19/carcassi-op60-19-a4.pdf
+final19	study-20	11	3E 4S		unclosed	44ba444a01cd65ca23385611832336e9acd7db6833309a67397c30a22f0c2d8b	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-20/carcassi-op60-20-a4.pdf
+final19	study-21	8			jump	1b644273192763c90eb31b70ebd2978f4fb423747538d03c5d190861fc091a4f	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-21/carcassi-op60-21-a4.pdf
+final19	study-22	12	3E 4S 12E	1,2,3,1,2,3,4,5,6,7,8,9,10,11,12,4,5,6,7,8,9,10,11,12		49f847fe696644c701805c9e46551c5aa618d42728107f361c6c5f8088e7b175	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-22/carcassi-op60-22-a4.pdf
+final19	study-23	10			jump	138501c6306a0c04f841d1cee0660136609444f458701cbe0f106500626274fa	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-23/carcassi-op60-23-a4.pdf
+final19	study-24	14	3S 9E	1,2,3,4,5,6,7,8,9,3,4,5,6,7,8,9,10,11,12,13,14		eddfb221dac7d2264b5b1d2820b18a258c56798ad9d8cbc4aa39ce7c3f59b109	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-24/carcassi-op60-24-a4.pdf
+final19	study-25	26	4E 5S		jump	9e1bd00e9077f8f19ecf272de84b5309cf5f60807c4f38dd049dfe5f59a80c34	https://www.mutopiaproject.org/ftp/CarcassiM/O60/carcassi-op60-25/carcassi-op60-25-a4.pdf

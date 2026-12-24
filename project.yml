@@ -1,0 +1,68 @@
+name: TabTurn
+options:
+  developmentLanguage: en
+  knownRegions: [en, ko, ja, es, pt-BR]
+  deploymentTarget:
+    iOS: '17.0'
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    DEVELOPMENT_TEAM: Q4E6NKD9VN
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: YES
+    TARGETED_DEVICE_FAMILY: '1,2'
+    SUPPORTS_MACCATALYST: NO
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: '16'
+targets:
+  TabTurn:
+    productName: Segno
+    type: application
+    platform: iOS
+    sources:
+      - TabTurn
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.beomq.tabturn
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_CFBundleDisplayName: Segno
+        PRODUCT_NAME: Segno
+        PRODUCT_MODULE_NAME: TabTurn
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_FILE: TabTurn/Info.plist
+        CODE_SIGN_ENTITLEMENTS: TabTurn/Segno.entitlements
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+  TabTurnTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [TabTurnTests]
+    dependencies:
+      - target: TabTurn
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.beomq.tabturn.tests
+  TabTurnUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [TabTurnUITests]
+    dependencies:
+      - target: TabTurn
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.beomq.tabturn.uitests
+        TEST_TARGET_NAME: TabTurn
+schemes:
+  TabTurn:
+    build:
+      targets:
+        TabTurn: all
+    test:
+      # Legacy fixtures check Korean labels. Locale-specific UI tests override this per launch.
+      language: ko
+      region: KR
+      targets:
+        - TabTurnTests
+        - TabTurnUITests

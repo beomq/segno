@@ -1,0 +1,97 @@
+Segno 1.0 (11)
+한국어  ·  English  ·  日本語  ·  Español  ·  Português do Brasil
+
+한국어 · 악보에 넘김 시간 저장하기
+
+먼저 66초 시연을 보세요
+앞부분에서는 연습 음원을 들으며 세 번 기록합니다.
+약 31초부터는 같은 악보를 다시 열어 음원 없이 재생합니다. 이때 소리가 나지 않는 게 정상입니다.
+실제 시뮬레이터 화면에 설명을 붙이고, 처음 연주할 때만 직접 만든 연습곡을 재생 시각에 맞춰 넣었습니다.
+
+직접 해보기
+1. segno-walk.pdf와 segno-walk.m4a를 파일 앱에 저장합니다.
+2. Segno의 내 악보에서 PDF를 가져오고 악보 배치에서 표시 줄을 1줄로 정합니다.
+3. 기록 또는 타이머를 누릅니다. 처음에는 직접 기록 → 화면마다가 선택돼 있습니다.
+4. MR 파일 가져오기로 음원을 선택합니다. 음원 없이 시간을 재려면 악보만으로 기록을 누르세요.
+5. 재생한 뒤 10초, 20초, 28초쯤에 기록하기를 누릅니다. 다음 장으로 넘어가는 순간마다 시간이 저장됩니다. 악보 가장자리나 화살표는 이동만 합니다.
+6. 내 악보로 돌아가 같은 악보를 여세요. 다른 설정 없이 아래 재생 버튼을 누르면 아까 기록한 시각에 자동으로 넘어갑니다.
+
+연습할 때
+- 필요할 때만 영상 모양 버튼에서 저장한 반주를 고르거나 YouTube에서 검색하세요. 검색어에 개인정보가 있다면 먼저 지우세요.
+- 영상을 끄면 소리도 멈춥니다. 다시 재생을 누르면 악보에 남은 시각으로 연습할 수 있습니다. YouTube 영상이 열려 있는 동안 볼륨 버튼은 음량만 바꿉니다.
+- 느린 버전은 타이머 → 연습용 사본 만들기 → 0.75배 → 사본 만들고 열기에서 시작합니다. 원본과 별도로 저장되며 영상과 음원은 복사하지 않습니다.
+- 줄마다를 고르면 다음 줄이 시작될 때마다 누릅니다. 같은 화면 안에서는 표시선만 움직입니다. 첫 줄만 기록은 빠르기가 일정한 곡에서 둘째 줄 시작에 한 번만 누르면 됩니다.
+- 화면을 돌리면 같은 줄 순서에 맞춰 다시 배치합니다. 한 화면에 여러 줄을 함께 기록했다면 사이의 줄 시각은 마디 수나 줄 수에 따라 추정합니다. 정확한 시각이 필요하면 ‘줄마다’를 선택하고 다음 줄이 시작될 때마다 ‘다음 줄 기록’을 누르세요.
+
+확인할 점
+기록이 끝난 데서 더 넘어가지 않으면 타이머 → 기록 이어가기를 선택하세요.
+시각이 맞지 않으면 저장된 시각과 배속, 줄 나누기와 연주 순서, 미리 넘기기 설정을 차례로 확인하세요. 영상 버전에 따라 전주나 빠르기가 다를 수 있습니다.
+이 예제는 직접 제작한 연습곡입니다. 사용할 권리가 있는 자료만 불러오세요. Segno는 원본 PDF를 변경하지 않고 악보와 음원 파일을 개발자에게 보내지 않습니다.
+
+
+English · Save page turns with the score
+
+The 66-second demo shows the same score twice. In the first pass, the player marks three turns while listening. At about 31 seconds, the score opens again. The second pass is silent on purpose.
+
+1. Save segno-walk.pdf and segno-walk.m4a in Files. Import the PDF into “My scores”. In “Score layout”, set “Lines shown” to “1 line”.
+2. Tap “Timing” or the timer icon. Choose “Manual” → “Each screen”.
+3. Choose “Import audio file” and select the M4A. To try it with no backing track, tap “Mark turns without audio”.
+4. Tap ▶. At about 10, 20 and 28 seconds, tap “Mark turn”. Each tap turns the page and saves the time. Tapping the edge or an arrow only changes pages.
+5. Return to “My scores”, open the same score and tap ▶. The pages turn at the times you saved. You can leave YouTube closed.
+
+For practice, tap the video icon to choose a track or “Search YouTube”. Remove any private details from your search first. Closing the video stops its audio. To practice slowly, tap “Create a practice copy” and choose 0.75×. A turn marked at 6 seconds now comes after 8 seconds. This leaves the original score alone.
+
+If you stopped partway through, use “Resume marking”. If the layout changes, the app estimates the timing of any lines between your marks. For greater precision, choose “Each line” and tap “Mark next line” as the next line starts. A new recording of the same song can have a different intro or tempo.
+
+This exercise was made for Segno. Use only material you have permission to use. Segno leaves your PDF unchanged and does not send your sheet music or audio files to the developer.
+
+
+日本語 · 譜めくりのタイミングを楽譜に保存する
+
+66秒の動画で同じ楽譜を2回開きます。1回目は音源に合わせて3か所で譜めくりを記録します。約31秒後に同じ楽譜を開き直します。2回目は楽譜だけで練習するため、音は出ません。
+
+1. segno-walk.pdf と segno-walk.m4a をファイルアプリに保存します。「マイ楽譜」にPDFを読み込み、「楽譜の配置」で「表示段数」を「1段」にします。
+2. 「記録」またはタイマーのアイコンをタップし、「手動」→「画面ごと」を選びます。
+3. 「音源ファイルを読み込む」でM4Aファイルを選びます。音源を使わない場合は「楽譜だけで記録」をタップします。
+4. ▶をタップして再生し、10秒、20秒、28秒あたりで「記録してめくる」をタップします。そのたびにページがめくれ、時刻が保存されます。画面の端や矢印をタップすると、記録せずにページを移動できます。
+5. 「マイ楽譜」に戻って同じ楽譜を開き、▶をタップします。YouTubeを開かなくても記録したタイミングでページがめくれます。
+
+練習で動画が必要なときは、動画のアイコンから保存済みの伴奏を選ぶか、「YouTube で検索」を使います。検索する前に検索語に個人情報が含まれていないか確認してください。動画を閉じると音も止まります。ゆっくり練習するには「練習用コピーを作成」で0.75倍を選びます。6秒の位置に記録した譜めくりは、再生から8秒後に行われます。元の楽譜の設定は変わりません。
+
+途中から記録を続けるには「記録を再開」を選びます。画面に収まる段数が変わると、記録した2点間の各段の開始時刻は推定されます。正確に合わせるには「段ごと」を選び、次の段に入るたびに「次の段を記録」をタップします。音源によって前奏の長さやテンポが異なることがあります。
+
+この練習曲はSegno用に制作しました。利用する権利のある楽譜や音源をお使いください。Segnoは元のPDFを変更しません。楽譜や音源ファイルが開発者に送信されることもありません。
+
+
+Español · Guardar los cambios de página en la partitura
+
+El vídeo de 66 segundos muestra la misma partitura dos veces. En la primera pasada se marcan tres cambios con el acompañamiento. Hacia el segundo 31 se vuelve a abrir la partitura. La segunda pasada es en silencio.
+
+1. Guarda segno-walk.pdf y segno-walk.m4a en Archivos. Importa el PDF en «Mis partituras». En «Vista de la partitura», elige «1 línea» en «Líneas».
+2. Toca «Marcar» o el icono del temporizador. Elige «Manual» → «Por pantalla».
+3. Toca «Importar archivo de audio» y elige el M4A. Si prefieres empezar sin acompañamiento, toca «Marcar sin audio».
+4. Toca ▶ y luego «Marcar» a los 10, 20 y 28 segundos aproximadamente. Cada toque pasa la página y guarda el momento del cambio. Si tocas el borde o una flecha, solo cambias de página.
+5. Vuelve a «Mis partituras», abre la misma partitura y toca ▶. Las páginas pasarán en los momentos que marcaste, sin que tengas que abrir YouTube.
+
+Si quieres ensayar con un vídeo, toca el icono de vídeo y elige un acompañamiento guardado o «Buscar en YouTube». Antes de buscar, quita los datos personales del texto de búsqueda. Al cerrar el vídeo, el audio también se detiene. Para tocar más despacio, elige «Crear copia para practicar» y selecciona 0,75×. La página que marcaste a los 6 segundos pasará a los 8. La partitura original conserva sus ajustes.
+
+Para continuar, toca «Seguir marcando». Si cambia el número de líneas en pantalla, la app estima el inicio de las líneas entre dos marcas. Para ajustarlas con más precisión, elige «Por línea» y toca «Marcar línea» cuando empiece la siguiente. La introducción y el tempo pueden variar entre grabaciones.
+
+Este ejercicio se creó para Segno. Usa solo material que tengas derecho a utilizar. Segno conserva el PDF original sin cambios y no envía tus partituras ni tus archivos de audio al desarrollador.
+
+
+Português do Brasil · Salvar as viradas de página na partitura
+
+O vídeo de 66 segundos mostra a mesma partitura duas vezes. Na primeira vez, o músico marca três viradas enquanto ouve o acompanhamento. Por volta dos 31 segundos, ele abre a partitura de novo. Na segunda parte, a partitura avança sem o áudio.
+
+1. Salve segno-walk.pdf e segno-walk.m4a no app Arquivos. Importe o PDF em “Minhas partituras”. Em “Layout da partitura”, ajuste “Linhas” para “1 linha”.
+2. Toque em “Marcar” ou no ícone do temporizador. Selecione “Manual” → “Por tela”.
+3. Toque em “Importar arquivo de áudio” e escolha o M4A. Para começar sem acompanhamento, toque em “Marcar sem áudio”.
+4. Toque em ▶. Aos 10, 20 e 28 segundos, aproximadamente, toque em “Marcar”. Cada toque vira a página e salva o momento da virada. Tocar na borda ou em uma seta só muda a página.
+5. Volte a “Minhas partituras”, abra a mesma partitura e toque em ▶. As páginas vão virar nos momentos que você marcou, sem precisar abrir o YouTube.
+
+Para ensaiar com um vídeo, toque no ícone de vídeo e escolha um acompanhamento salvo ou “Buscar no YouTube”. Antes de buscar, retire seus dados pessoais do texto da pesquisa. Ao fechar o vídeo, o áudio também para. Para praticar mais devagar, selecione “Criar cópia para praticar” e escolha 0,75×. Uma virada marcada aos 6 segundos acontece aos 8 segundos. Os ajustes da partitura original ficam como estavam.
+
+Para retomar a marcação, toque em “Continuar marcando”. Se mudar o número de linhas na tela, o app estima o início de cada linha entre duas marcas. Para ter mais precisão, selecione “Por linha” e toque em “Marcar linha” quando começar a linha seguinte. A introdução e o andamento podem variar de uma gravação para outra.
+
+Este exercício foi criado para o Segno. Use apenas materiais que você tenha direito de usar. O Segno mantém o PDF original intacto e não envia suas partituras nem seus arquivos de áudio ao desenvolvedor.

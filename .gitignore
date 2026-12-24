@@ -1,0 +1,16 @@
+# 구매한 악보와 배포 산출물
+/*.pdf
+/*.zip
+*.ipa
+*.xcarchive
+
+# 로컬 작업 기록과 도구 캐시
+.omo/
+.ruff_cache/
+__pycache__/
+.DS_Store
+
+# Xcode
+xcuserdata/
+DerivedData/
+build/

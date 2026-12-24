@@ -1,0 +1,343 @@
+import UIKit
+import XCTest
+
+@MainActor
+final class ScorePracticeTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        try await super.setUp()
+        app.launchEnvironment["TABTURN_TEST_LIBRARY"] = UUID().uuidString
+    }
+
+    private func shot(_ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.lifetime = .keepAlways
+        image.name = name
+        add(image)
+    }
+
+    private func openBlankScore(_ language: String, source: URL? = nil) throws {
+        continueAfterFailure = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = source ?? folder.appending(path: "Étude 100% · 春.pdf")
+        if !FileManager.default.fileExists(atPath: url.path) { try writeScore(to: url) }
+        launchScore(language, url: url)
+    }
+
+    private func writeScore(to url: URL) throws {
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 400, height: 130)).writePDF(to: url) { context in
+            for n in 1...4 {
+                context.beginPage()
+                let ink = context.cgContext
+                ("\(n)" as NSString).draw(at: CGPoint(x: 18, y: 14),
+                                          withAttributes: [.font: UIFont.systemFont(ofSize: 14)])
+                for row in 0..<5 { ink.fill(CGRect(x: 18, y: 42 + row * 8, width: 364, height: 1)) }
+                for x in stride(from: 108, to: 383, by: 91) {
+                    ink.fill(CGRect(x: x, y: 42, width: 1, height: 33))
+                    ink.fillEllipse(in: CGRect(x: x - 65, y: 54, width: 11, height: 8))
+                    ink.fill(CGRect(x: x - 55, y: 31, width: 1, height: 27))
+                }
+            }
+        }
+    }
+
+    private func launchScore(_ language: String, url: URL) {
+        let region = ["ko": "ko_KR", "ja": "ja_JP", "en": "en_US", "es": "es_ES", "pt-BR": "pt_BR"][language]!
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region,
+                               "-editorGuideSeen", "YES", "-scanNoticeSeen", "YES", "-importRowLimit", "1",
+                               "-youTubePrivacyV1", "NO"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
+        app.launch()
+        XCTAssertTrue(app.buttons["backing"].waitForExistence(timeout: 14))
+        XCTAssertFalse(app.buttons["editorCancel"].exists)
+        XCTAssertFalse(app.buttons["guideDone"].exists)
+    }
+
+    private func startUnaccompanied(_ language: String, source: URL? = nil) throws {
+        try openBlankScore(language, source: source)
+        if source != nil { enableTurnSync() }
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        shot("plain-\(language)")
+        app.buttons["backing"].tap()
+        let clock = app.buttons["useScore"]
+        XCTAssertTrue(clock.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["videoSearch"].exists)
+        let callToAction = ["ko": "악보만으로 기록", "en": "Mark turns without audio", "ja": "楽譜だけで記録",
+                            "es": "Marcar sin audio", "pt-BR": "Marcar sem áudio"][language]!
+        XCTAssertTrue(clock.label.contains(callToAction), clock.label)
+        shot("setup-\(language)")
+        clock.tap()
+        let play = app.buttons["playBacking"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        XCTAssertFalse(app.buttons["recordTurns"].isEnabled)
+        play.tap()
+        let time = app.staticTexts["mediaTime"]
+        let moving = expectation(for: NSPredicate(format: "label BEGINSWITH '0:0' AND NOT (label BEGINSWITH '0:00')"),
+                                 evaluatedWith: time)
+        wait(for: [moving], timeout: 6)
+        let mark = app.buttons["recordTurns"]
+        XCTAssertTrue(mark.isHittable)
+        mark.tap()
+        XCTAssertTrue(app.buttons["finishRecording"].waitForExistence(timeout: 3))
+        shot("marked-\(language)")
+    }
+
+    func testFullScreenShowsOnlyTheTimeToAnActualTurn() throws {
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        let play = app.buttons["playBacking"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        play.tap()
+        let ready = expectation(for: NSPredicate(format: "label MATCHES '0:0[6-9].*'"),
+                                evaluatedWith: app.staticTexts["mediaTime"])
+        wait(for: [ready], timeout: 11)
+        app.buttons["recordTurns"].tap()
+        XCTAssertTrue(app.staticTexts["원본 2쪽"].waitForExistence(timeout: 4))
+        play.tap()
+        app.buttons["rewind"].tap()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["backing"].exists, "Only one shortcut should open the same practice sheet.")
+        app.buttons["fullScreen"].tap()
+        let paper = app.images["paper"]
+        let bar = app.descendants(matching: .any)["fullTurnProgress"].firstMatch
+        XCTAssertTrue(app.buttons["next"].waitForNonExistence(timeout: 4))
+        XCTAssertFalse(bar.exists)
+        let center = paper.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        center.tap()
+        let fullPlay = app.buttons["fullPlay"]
+        XCTAssertTrue(fullPlay.waitForExistence(timeout: 4))
+        fullPlay.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 3))
+        XCTAssertLessThanOrEqual(bar.frame.height, 8)
+        XCTAssertGreaterThan(bar.frame.width, paper.frame.width * 0.9)
+        let firstValue = try XCTUnwrap(bar.value as? String)
+        let changed = expectation(for: NSPredicate(format: "value != %@", firstValue), evaluatedWith: bar)
+        wait(for: [changed], timeout: 3)
+        shot("turn-underway")
+        XCTAssertFalse(app.buttons["next"].exists)
+        let newPage = expectation(for: NSPredicate(format: "label CONTAINS '원본 2쪽'"), evaluatedWith: paper)
+        wait(for: [newPage], timeout: 9)
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 3))
+        shot("no-invented-turn")
+        center.tap()
+        XCTAssertTrue(app.buttons["exitFull"].waitForExistence(timeout: 3))
+    }
+
+    private func openSyncAndToggle() {
+        let settings = app.buttons["settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        let link = app.buttons["syncSettings"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5))
+        if !link.isHittable { app.swipeUp() }
+        link.tap()
+        let toggle = app.switches["syncEnabled"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertEqual(toggle.value as? String, "0")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+    }
+
+    private func enableTurnSync() {
+        openSyncAndToggle()
+        XCTAssertTrue(app.descendants(matching: .any)["syncChecked"].firstMatch.waitForExistence(timeout: 7))
+        shot("sync-enabled")
+        closeSyncSettings()
+    }
+
+    private func closeSyncSettings() {
+        let side = app.buttons["BackButton"]
+        (side.exists ? side : app.navigationBars.buttons.element(boundBy: 0)).tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        app.buttons["done"].tap()
+    }
+
+    func testIndependentLibrariesOptInAndReplayWithoutTheReference() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "Étude \(UUID()).pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        app.launchEnvironment["TABTURN_TEST_SYNC"] = UUID().uuidString
+        try startUnaccompanied("ko", source: file)
+        app.buttons["playBacking"].tap()
+        app.buttons["finishRecording"].tap()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 5))
+        app.terminate()
+
+        app.launchEnvironment["TABTURN_TEST_LIBRARY"] = UUID().uuidString
+        try openBlankScore("ko", source: file)
+        XCTAssertFalse(app.buttons["playBacking"].exists)
+        enableTurnSync()
+        let play = app.buttons["playBacking"]
+        XCTAssertTrue(play.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        XCTAssertEqual(app.staticTexts["mediaTime"].label, "0:00.0")
+        XCTAssertTrue(app.staticTexts["원본 1쪽"].exists)
+        play.tap()
+        XCTAssertTrue(app.staticTexts["원본 2쪽"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        shot("second-library")
+        play.tap()
+        let next = app.buttons["next"]
+        for _ in 0..<2 {
+            XCTAssertTrue(next.isEnabled)
+            next.tap()
+        }
+        XCTAssertTrue(app.staticTexts["finalScreen"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["scoreCountdown"].exists)
+        XCTAssertFalse(next.isEnabled)
+        shot("final-screen-label")
+    }
+
+    func testAmbiguousPDFCanBePairedFromTheLibraryWithoutLosingACopy() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "Étude.pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        app.launchEnvironment["TABTURN_TEST_SYNC"] = UUID().uuidString
+        try openBlankScore("ko", source: file)
+        app.terminate()
+        try openBlankScore("ko", source: file)
+        openSyncAndToggle()
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'primary.'"))
+        XCTAssertTrue(choices.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(choices.count, 2)
+        XCTAssertNotEqual(choices.element(boundBy: 0).label, choices.element(boundBy: 1).label)
+        let current = choices.matching(NSPredicate(format: "label CONTAINS '현재 악보'"))
+        XCTAssertEqual(current.count, 1)
+        closeSyncSettings()
+        app.buttons["libraryBack"].tap()
+        let review = app.buttons["reviewSync"].firstMatch
+        XCTAssertTrue(review.waitForExistence(timeout: 6))
+        shot("library-review")
+        review.tap()
+        XCTAssertTrue(choices.firstMatch.waitForExistence(timeout: 4))
+        if !choices.firstMatch.isHittable { app.swipeUp() }
+        shot("choose-primary")
+        choices.firstMatch.tap()
+        XCTAssertTrue(choices.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["syncChecked"].firstMatch.waitForExistence(timeout: 6))
+        let side = app.buttons["BackButton"]
+        (side.exists ? side : app.navigationBars.buttons.element(boundBy: 0)).tap()
+        let scores = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open.'"))
+        XCTAssertTrue(scores.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(scores.count, 2)
+        XCTAssertFalse(review.exists)
+    }
+
+    func testSyncSettingsAreAvailableFromTheLibrary() throws {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 8))
+        app.buttons["settings"].tap()
+        let sync = app.buttons["syncSettings"]
+        XCTAssertTrue(sync.waitForExistence(timeout: 4))
+        sync.tap()
+        XCTAssertTrue(app.switches["syncEnabled"].waitForExistence(timeout: 4))
+        shot("sync-preferences")
+    }
+
+    func testRecordWithoutMediaThenReplayAfterRelaunch() throws {
+        try startUnaccompanied("ko")
+        let score = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'score.'")).firstMatch
+        XCTAssertTrue(score.exists)
+        let id = score.identifier.replacingOccurrences(of: "score.", with: "")
+        XCTAssertEqual(score.label, "원본 2쪽")
+        app.terminate()
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = nil
+        app.launch()
+        let original = app.buttons["open." + id]
+        XCTAssertTrue(original.waitForExistence(timeout: 12))
+        XCTAssertTrue(original.label.contains("넘김 기록"), original.label)
+        XCTAssertTrue(original.label.contains("Étude 100% · 春"), original.label)
+        shot("library-ko")
+        original.tap()
+        let play = app.buttons["playBacking"]
+        XCTAssertTrue(play.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        XCTAssertFalse(app.buttons["recordTurns"].exists)
+        XCTAssertEqual(score.label, "원본 1쪽")
+        XCTAssertEqual(app.staticTexts["mediaTime"].label, "0:00.0")
+        shot("return-ko")
+        play.tap()
+        XCTAssertTrue(app.staticTexts["원본 2쪽"].waitForExistence(timeout: 7))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["unmarkedNextTurn"].waitForExistence(timeout: 3))
+        shot("replay-ko")
+        app.buttons["practiceMedia"].tap()
+        app.buttons["resumeMarking"].tap()
+        XCTAssertTrue(app.buttons["recordTurns"].waitForExistence(timeout: 4))
+    }
+
+    func testEnglishCopyOpensAtThreeQuarterSpeedWithoutChangingTheOriginal() throws {
+        try startUnaccompanied("en")
+        let title = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'score.'")).firstMatch
+        let originalID = title.identifier.replacingOccurrences(of: "score.", with: "")
+        XCTAssertEqual(title.label, "PDF page 2")
+        app.buttons["finishRecording"].tap()
+        let practice = app.buttons["practiceMedia"]
+        XCTAssertTrue(practice.waitForExistence(timeout: 4))
+        practice.tap()
+        let copy = app.buttons["practiceCopy"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5))
+        shot("saved-en")
+        copy.tap()
+        let make = app.buttons["makePracticeCopy"]
+        XCTAssertTrue(make.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["copySpeed"].label, "0.75×")
+        shot("copy-en")
+        make.tap()
+        XCTAssertTrue(make.waitForNonExistence(timeout: 6))
+        XCTAssertTrue(practice.waitForExistence(timeout: 6))
+        XCTAssertNotEqual(title.identifier, "score." + originalID)
+        XCTAssertEqual(title.label, "PDF page 1")
+        XCTAssertEqual(app.buttons["mediaRate"].value as? String, "0.75×")
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        shot("slower-en")
+        app.buttons["libraryBack"].tap()
+        let original = app.buttons["open." + originalID]
+        XCTAssertTrue(original.waitForExistence(timeout: 6))
+        XCTAssertTrue(original.label.contains("Turns saved"))
+        shot("library-en")
+        original.tap()
+        XCTAssertTrue(practice.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["mediaRate"].value as? String, "1×")
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+    }
+
+    func testJapaneseTimingAndPractice() throws {
+        try checkLocalizedPractice("ja", page: "原本 2ページ", heading: "譜めくりと練習")
+    }
+
+    func testSpanishTimingAndPractice() throws {
+        try checkLocalizedPractice("es", page: "PDF pág. 2", heading: "Pasar página y practicar")
+    }
+
+    func testPortugueseTimingAndPractice() throws {
+        try checkLocalizedPractice("pt-BR", page: "PDF pág. 2", heading: "Viradas e prática")
+    }
+
+    private func checkLocalizedPractice(_ language: String, page: String, heading: String) throws {
+        try startUnaccompanied(language)
+        XCTAssertTrue(app.staticTexts[page].exists)
+        app.buttons["finishRecording"].tap()
+        let practice = app.buttons["practiceMedia"]
+        XCTAssertTrue(practice.waitForExistence(timeout: 4))
+        shot("replay-\(language)")
+        practice.tap()
+        XCTAssertTrue(app.navigationBars[heading].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        shot("saved-\(language)")
+        app.buttons["videoSearch"].tap()
+        XCTAssertTrue(app.buttons["denyYouTube"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+        shot("consent-\(language)")
+        app.buttons["denyYouTube"].tap()
+        XCTAssertTrue(app.navigationBars[heading].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        XCTAssertTrue(practice.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+    }
+}

@@ -1,0 +1,11 @@
+id	command	last_system	fine_system	order
+school-01	D.C. al Fine	3	2	1,2,3,1,2
+school-06	D.C. al Fine	4	2	1,2,3,4,1,2
+school-17	D.C. al Fine	6	3	1,2,1,2,3,2,3,4,5,4,5,6,5,6,1,2,3
+school-22	D.C. al Fine	5	4	1,2,1,2,3,4,2,3,4,5,4,5,1,2,3,4
+piano-06	D.C. al Fine	3	2	1,2,1,2,3,1,2
+piano-07	D.C. al Fine	4	2	1,2,1,2,3,4,1,2
+piano-08	D.C. al Fine	5	3	1,2,3,1,2,3,4,5,1,2,3
+piano-14	D.C. al Fine	5	4	1,2,1,2,3,4,2,3,4,5,1,2,3,4
+study-21	D.C. / Fin.	8	3	1,2,3,4,5,6,7,8,1,2,3
+study-23	D.C. / Fin.	10	3	1,2,3,4,5,6,7,8,9,10,1,2,3

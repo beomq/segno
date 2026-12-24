@@ -1,0 +1,43 @@
+set	id	systems	signs	order	excluded	sha256	url
+Giuliani-50	giuliani-01	4		1,2,3,4		758a65a27095c3620ca1aecd6fe8dc7e9a441e05286faaaf57f9e4d7118a9166	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n01/giuliani-op50n01-a4.pdf
+Giuliani-50	giuliani-02	5		1,2,3,4,5		98a4ae5100ccf70a3beeb91d14d64d4ccd6ddd5c8edd2ea2dcb1286a3c29048e	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n02/giuliani-op50n02-a4.pdf
+Giuliani-50	giuliani-03	4		1,2,3,4		1e5eee2746572210bf16ecb44789831ec35b5a13794b11554019ce34aad0153f	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n03/giuliani-op50n03-a4.pdf
+Giuliani-50	giuliani-04	4		1,2,3,4		93b2a751513decfe06a2fa43d2747e7a06f2a8b43bf6ae1cd64a82f59b3ae854	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n04/giuliani-op50n04-a4.pdf
+Giuliani-50	giuliani-05	5		1,2,3,4,5		33feb9b64c4238a11a58ed8c34cc2a59990f49e0e1fadf36b17911fafb1df9aa	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n05/giuliani-op50n05-a4.pdf
+Giuliani-50	giuliani-06	5		1,2,3,4,5		38467a270edbb39fe6a4a963f945ab9e34b3614b4f6386e0818ef84948e62010	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n06/giuliani-op50n06-a4.pdf
+Giuliani-50	giuliani-07	8		1,2,3,4,5,6,7,8		6fe56871789bf68aa680cf4d76ea5e7b54bfdc00e00fa5f38c21c4a75de5f8d1	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n07/giuliani-op50n07-a4.pdf
+Giuliani-51	g51-01	3		1,2,3		2be417748d0ab914034ad641f84842d20e6435c15da2dca2e7c5136e504989f9	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-01/giuliani-o51-01-a4.pdf
+Giuliani-51	g51-02	4		1,2,3,4		14ef34313d7d131ebe0adb5b1b52969441b5b87a74a34861421e8a021f9010f6	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-02/giuliani-o51-02-a4.pdf
+Giuliani-51	g51-03	6		1,2,3,4,5,6		ac609c5b58d8dada29c4c778393e8f51a23ab6e2cffd5ba80ab1ac4dcc9dfe8b	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-03/giuliani-o51-03-a4.pdf
+Giuliani-51	g51-04	5		1,2,3,4,5		c52c2ef3543b55c3e3f8dfe5fbdcba33e6646a43dd59de4598be71dea835511f	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-04/giuliani-o51-04-a4.pdf
+Giuliani-51	g51-05	4		1,2,3,4		43ddf06dc38b5e938871a592962f3b3ed7a6a3943cc8b9073c201569b7fe4666	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-05/giuliani-o51-05-a4.pdf
+Giuliani-51	g51-06	6		1,2,3,4,5,6		1eaa13cc078096466a430549a7640c9fa074b405ab691780c6d97c61a7322bfe	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-06/giuliani-o51-06-a4.pdf
+Giuliani-51	g51-07	6		1,2,3,4,5,6		41d0ee1d3c1ed32baa5a257a8a754d23550fe875db0111632624fb85556540da	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-07/giuliani-o51-07-a4.pdf
+Giuliani-51	g51-08	7		1,2,3,4,5,6,7		b4747ad980b59eace4baf37414064b7d00463aa85a0ce46eaa79f849c92e97fa	https://www.mutopiaproject.org/ftp/GiulianiM/O51/giuliani-o51-08/giuliani-o51-08-a4.pdf
+Schumann-15	schumann-01	4	2B		unclosed	55f58753bc8309128bee008fe90c9d2499db79079cd1b4a4d3ae08b6603e7e9d	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No01/SchumannOp15No01-a4.pdf
+Schumann-15	schumann-02	8		1,2,3,4,5,6,7,8		878a721a5da5b9e9c61c73b422d99d76209a3acb7d5896e704a4584b3d9dd445	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No02/SchumannOp15No02-a4.pdf
+Schumann-15	schumann-03	4	2S 4E	1,2,3,4,2,3,4		19eeec0856918e155a0e690b08dec1780a47a7aad184b46e54a9191be9f6ee92	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No03/SchumannOp15No03-a4.pdf
+Schumann-15	schumann-04	4		1,2,3,4		f13f135d26aa8de35862a6d1c4e78dad4003307c8a769b76527fc93dc16dcad8	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No04/SchumannOp15No04-a4.pdf
+Schumann-15	schumann-05	5		1,2,3,4,5		26caaabe5b5dc817b3c4830cb3da0ecca4a56294690349605b9cb6b3b471bc24	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No05/SchumannOp15No05-a4.pdf
+Schumann-15	schumann-06	5	2S 4E	1,2,3,4,2,3,4,5		adfc416b7a0a1002b1262f4e945f3f147178bdf17c43d323c148634433be8e68	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No06/SchumannOp15No06-a4.pdf
+Schumann-15	schumann-07	5	1S 2E	1,2,1,2,3,4,5		55f7c9e3c63f3006f50f44eccdfb7b4f74b70cd9c606a62d377138450994a782	https://www.mutopiaproject.org/ftp/SchumannR/O15/SchumannOp15No07/SchumannOp15No07-a4.pdf
+Schumann-68	s68-01	5	1E	1,2,3,4,5		be5fbd28ff8b3abf3c594b1562ef1808d4ef8d01634371d4730ca5f2b32f6f63	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-01-melodie/schumann-op68-01-melodie-a4.pdf
+Schumann-68	s68-02	5	3S 5E	1,2,3,4,5,3,4,5		ed9b08914cc32a834d543135c74683895b5f428ecd1cee770a8449ab85686474	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-02-marche-militaire/schumann-op68-02-marche-militaire-a4.pdf
+Schumann-68	s68-03	5		1,2,3,4,5		fe4955c234d6170d9324166320b6d56af68a0d8e08cd783288bcb86f0d8ca811	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-03-chanson-fredonnee/schumann-op68-03-chanson-fredonnee-a4.pdf
+Schumann-68	s68-04	4		1,2,3,4		319037440382f8c0f5125b38be6c0399b2f734f42536b386fae81b932fba5fc1	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-04-choral/schumann-op68-04-choral-a4.pdf
+Schumann-68	s68-05	5		1,2,3,4,5		b621f17d0b23d082d1774823c2ca0f0696c22ba716c5449b2312e925aa3ef780	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-05-petite-piece/schumann-op68-05-petite-piece-a4.pdf
+Schumann-68	s68-06	4	2S 4E	1,2,3,4,2,3,4		db4c7f6edb159a420909e9ca56f60ab22f2dca4d0eb29e9506963f0cacb1567e	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-06-pauvre-orpheline/schumann-op68-06-pauvre-orpheline-a4.pdf
+Schumann-68	s68-07	7	2E 3S 7E	1,2,1,2,3,4,5,6,7,3,4,5,6,7		03d227708f8c8b9cea05f3fb1085535d1280332a78e1cca23b6b00eba322c4aa	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-07-chanson-du-chasseur/schumann-op68-07-chanson-du-chasseur-a4.pdf
+Schumann-68	s68-08	5	2E	1,2,1,2,3,4,5		8336f59892cf44d548be194ff516e21f7d888b4df6afaac34cfd6e3231b7969b	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-08-cavalier-sauvage/schumann-op68-08-cavalier-sauvage-a4.pdf
+final12-Giuliani	giuliani-08	4		1,2,3,4		c5954c7ce294991e04408757b8df7c0fac3afa36811aa9a3d342d9743d0e918e	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n08/giuliani-op50n08-a4.pdf
+final12-Giuliani	giuliani-09	5		1,2,3,4,5		f8a04f79b5584c26565bbd51697cc572cb5f5490f4d909ef075f66bcbf526231	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n09/giuliani-op50n09-a4.pdf
+final12-Giuliani	giuliani-10	4		1,2,3,4		31376bdb08b43dc8e23ad9cd75e44f526361f2c6df3083a9dd8a18761c0b34b9	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n10/giuliani-op50n10-a4.pdf
+final12-Giuliani	giuliani-11	3		1,2,3		89e03b5850c8cd04cf3eda64efc2436e37e75b4b24ae3d1772898c3eb8a80aa5	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n11/giuliani-op50n11-a4.pdf
+final12-Giuliani	giuliani-12	3		1,2,3		8311640d132b2fa2360aa5945532f598384d6f12b083ba8f152edab91b27850a	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n12/giuliani-op50n12-a4.pdf
+final12-Giuliani	giuliani-13	4		1,2,3,4		ca1139bd16ae787c463807804a4094b600f2381ad5504ea1b0bcf40a762cdfbb	https://www.mutopiaproject.org/ftp/GiulianiM/O50/giuliani-op50n13/giuliani-op50n13-a4.pdf
+final12-Schumann	s68-09	5		1,2,3,4,5		b3c011a44b5b360a18b1de85b9c71c2b0686759348e994ae34ddad6fc4efb5c2	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-09-chanson-populaire/schumann-op68-09-chanson-populaire-a4.pdf
+final12-Schumann	s68-10	5		1,2,3,4,5		ebce5486a3a279cf6e49662b341b392e5d6f2c6abd9f6058efc987314323c416	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-10-gai-laboureur/schumann-op68-10-gai-laboureur-a4.pdf
+final12-Schumann	s68-11	10	2B 3E	1,2,1,2,3,2,3,4,5,6,7,8,9,10		51a9e879180cdf75fd81a04e0c8a6de898e6500993aa8b0e2fff993350b52cea	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-11-sicilienne/schumann-op68-11-sicilienne-a4.pdf
+final12-Schumann	s68-12	11	2S 4B 5E 6S 8E	1,2,3,4,2,3,4,5,4,5,6,7,8,6,7,8,9,10,11		57b1541c333aef3a3d46e142ec4f30d24c7e5e5d934f3b288347c2d2afd0ae58	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-12-Pere-Fouettard/schumann-op68-12-Pere-Fouettard-a4.pdf
+final12-Schumann	s68-13	8	3E 4S 8E	1,2,3,1,2,3,4,5,6,7,8,4,5,6,7,8		2e2a0b00bf8cb5c4b05ec92ef7c1f8b3a59b0a5ff69b529d23d92fe2e9e3ed05	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-13-Mai-cher-Mai/schumann-op68-13-Mai-cher-Mai-a4.pdf
+final12-Schumann	s68-14	13	7S 13E	1,2,3,4,5,6,7,8,9,10,11,12,13,7,8,9,10,11,12,13		7d0cfad27b1f6f1efe9b3abdc1045cbd39ba9d8fba91967c68882bb2b61929eb	https://www.mutopiaproject.org/ftp/SchumannR/O68/schumann-op68-14-petite-etude/schumann-op68-14-petite-etude-a4.pdf
