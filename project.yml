@@ -47,7 +47,7 @@ targets:
   TabTurnUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [TabTurnUITests]
+    sources: [TabTurnUITests, TabTurnTests/TestTabs.swift]
     dependencies:
       - target: TabTurn
     settings:

@@ -18,10 +18,10 @@ struct ScoreMenu: View {
                     }
                 }
             }
-            Button(localized("Import PDF"), systemImage: "doc.badge.plus") { book.choosingFile = true }
+            Button(localized("Import score"), systemImage: "doc.badge.plus") { book.choosingFile = true }
                 .accessibilityIdentifier("importPDF")
             if let selected = book.selection {
-                if !book.usingArrangement {
+                if !book.usingArrangement, selected.tab == nil {
                     Button(localized("Edit playing order"), systemImage: "scissors") { book.editCurrent() }
                         .accessibilityIdentifier("editScore")
                 }
@@ -29,10 +29,12 @@ struct ScoreMenu: View {
                     Button(localized("Re-detect lines in a new copy"), systemImage: "doc.viewfinder") { book.rescanCopy() }
                         .accessibilityIdentifier("rescanCopy")
                 }
-                Button(localized("Edit a copy"), systemImage: "plus.square.on.square") {
-                    book.add(selected.url, copyOf: selected)
+                if selected.tab == nil {
+                    Button(localized("Edit a copy"), systemImage: "plus.square.on.square") {
+                        book.add(selected.url, copyOf: selected)
+                    }
+                    .accessibilityIdentifier("editCopy")
                 }
-                .accessibilityIdentifier("editCopy")
                 Button(localized("Delete from My scores"), systemImage: "trash", role: .destructive) { book.pendingRemoval = [selected] }
                     .accessibilityIdentifier("deleteScore")
             }

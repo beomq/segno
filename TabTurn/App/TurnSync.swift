@@ -118,7 +118,8 @@ final class TurnSync {
     }
 
     private func reconcile(_ book: Repertoire, only ids: Set<UUID>?, pass: Int) async throws {
-        let scores = book.scores
+        // A tab brings its own times. There are no marks to share.
+        let scores = book.scores.filter { $0.tab == nil }
         let current = Set(scores.map(\.id))
         keys = keys.filter { current.contains($0.key) }
         problems = problems.filter { current.contains($0.key) }

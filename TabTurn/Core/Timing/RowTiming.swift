@@ -115,6 +115,13 @@ struct RowTiming: Codable, Equatable {
         }
     }
 
+    /// A tab file knows when each bar begins. These are its times, not marks to be edited or saved.
+    init(score: SavedScore, clock: TabClock) {
+        self.init(score: score)
+        for visit in order.indices.dropFirst() { times[visit] = clock.starts[visit] }
+        if order.count > 1 { endTime = clock.end }
+    }
+
     private enum CodingKeys: String, CodingKey { case order, times, endTime, tailOnLastScreen, guide, measuredBars, previousGuide, recordedStart }
 
     init(from decoder: Decoder) throws {

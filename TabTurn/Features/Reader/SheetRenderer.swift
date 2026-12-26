@@ -46,9 +46,12 @@ final class SheetRenderer: NSObject {
         case fitted([ScoreRegion], height: CGFloat)
         /// Responsive rows at `fraction` of the paper width, `gap` 976-wide units apart.
         case rows([Row], gap: CGFloat, fraction: CGFloat)
+        case tab(TabPage, fraction: CGFloat)
 
         init(_ page: MusicPage) {
-            if let gap = page.rowGap {
+            if let tab = page.tab {
+                self = .tab(tab, fraction: page.widthFraction)
+            } else if let gap = page.rowGap {
                 let rows = page.slice == nil
                     ? page.lines.map { Row.system(System($0)) }
                     : page.sections.map(Row.regions)
@@ -64,6 +67,7 @@ final class SheetRenderer: NSObject {
 
         /// The live reading marker and the cached PDF must agree on where each row sits.
         func rowFrames(in size: CGSize) -> [CGRect] {
+            if case let .tab(page, fraction) = self { return page.frames(in: size, fraction: fraction) }
             guard case let .rows(rows, gap, fraction) = self, size.width > 0, size.height > 0 else { return [] }
             let unit = rows.reduce(gap / 976 * CGFloat(rows.count + 1)) { $0 + $1.height }
             guard unit > 0 else { return [] }
@@ -170,6 +174,8 @@ final class SheetRenderer: NSObject {
                           bounds: slot, context: context)
                 y = slot.maxY
             }
+        case let .tab(page, fraction):
+            page.draw(in: context, size: size, fraction: fraction)
         case let .rows(rows, _, _):
             for (row, frame) in zip(rows, content.rowFrames(in: size)) {
                 switch row {

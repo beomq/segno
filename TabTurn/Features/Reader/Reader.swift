@@ -16,6 +16,7 @@ struct Reader: View {
     @State private var full = false
     @State private var savedDisplay: ScoreDisplay?
     @State private var savedPosition = 0
+    @State private var savedPart: TabPart?
     @State private var measuredSize = CGSize.zero
     @State private var hint = false
     @AppStorage("fullScreenHintSeen") private var hintSeen = false
@@ -106,12 +107,19 @@ struct Reader: View {
             if !youTubeAllowed, book.backing?.active?.videoID != nil { book.backing?.stopReference() }
         }
         .task(id: book.backing?.audioIdentity) { await book.backing?.observeAudio() }
-        .fileImporter(isPresented: $book.choosingFile, allowedContentTypes: [.pdf]) { result in
+        .fileImporter(isPresented: $book.choosingFile, allowedContentTypes: [.pdf] + TabFile.extensions.compactMap { UTType(filenameExtension: $0) }) { result in
             switch result {
             case .success(let url): book.add(url)
             case .failure(let error): book.error = error.localizedDescription
             }
         }
+        .confirmationDialog(localized("Which part do you play?"), isPresented: $book.choosingPart, titleVisibility: .visible) {
+            if let tune = book.tune {
+                ForEach(tune.tracks.indices.filter { tune.tracks[$0].isPlayable }, id: \.self) { track in
+                    Button(tune.partName(track)) { book.play(TabPart(track: track, words: tune.singer(for: track))) }
+                }
+            }
+        } message: { Text(localized("You can change it later in Layout.")) }
         .alert(removalTitle, isPresented: Binding(
             get: { !book.pendingRemoval.isEmpty },
             set: { if !$0 { book.pendingRemoval = [] } }
@@ -220,33 +228,41 @@ struct Reader: View {
     /// A one-time hint within the reader. Keep the page and playback controls
     /// available, and never show it over the notation or in a performance.
     private var importTip: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "info.circle").foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-            Text(localized("Auto-detected lines and repeats can be inaccurate."))
-                .font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
+        notice(localized("Auto-detected lines and repeats can be inaccurate."), closeID: "dismissImportTip") { book.showImportTip = false } action: {
             Button { book.editCurrent() } label: {
                 Text(localized("Edit")).font(.subheadline.bold()).frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel(localized("Edit playing order"))
             .accessibilityIdentifier("reviewImport")
-            Button { book.showImportTip = false } label: {
+        }
+        .onAppear { UserDefaults.standard.set(true, forKey: "scanNoticeSeen") }
+    }
+
+    private func notice(_ text: String, closeID: String, close: @escaping () -> Void,
+                        @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "info.circle").foregroundStyle(Color.accentColor)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            action()
+            Button(action: close) {
                 Image(systemName: "xmark").font(.subheadline.bold())
                     .foregroundStyle(.secondary).frame(width: 44, height: 44)
             }
             .accessibilityLabel(localized("Close"))
-            .accessibilityIdentifier("dismissImportTip")
+            .accessibilityIdentifier(closeID)
         }
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 3)
         .background(Color.accentColor.opacity(0.08))
-        .onAppear { UserDefaults.standard.set(true, forKey: "scanNoticeSeen") }
     }
 
     private func openPanel() {
         hint = false
         savedDisplay = book.display
         savedPosition = book.position
+        savedPart = book.selection?.tab
     }
 
     private func closePanel(_ commit: Bool) {
@@ -255,6 +271,7 @@ struct Reader: View {
         } else if let savedDisplay {
             book.display = savedDisplay
             book.position = savedPosition
+            if let savedPart { book.play(savedPart) }
         }
         savedDisplay = nil
         reading = true
@@ -314,6 +331,9 @@ struct Reader: View {
             }
             if book.showImportTip, !full, !book.hasBacking {
                 importTip
+            }
+            if book.showJumpNote, !full {
+                notice(localized("This score has D.C., D.S. or coda jumps. Segno doesn’t follow them and plays to the end as written."), closeID: "dismissJumpNote") { book.showJumpNote = false }
             }
             if volume.failed && listenToVolume && !full {
                 Text(localized("Check the volume controls. You can still use the on-screen buttons and keyboard."))
@@ -394,10 +414,13 @@ struct Reader: View {
                        turn: @escaping (Int) -> Void) -> some View {
         let current = layout.current
         let action: (() -> Void)? = full ? { openPanel() } : nil
-        return SheetView(document: document, page: current, night: paperTone.isNight(in: scheme),
-                         highlightedVisit: book.backing?.highlightedVisit,
-                         canGoBack: layout.index > 0, canGoForward: layout.index + 1 < layout.pages.count,
-                         turn: turn, showPanel: action)
+        let sheet = SheetView(document: document, page: current, night: paperTone.isNight(in: scheme),
+                              highlightedVisit: book.backing?.highlightedVisit,
+                              canGoBack: layout.index > 0, canGoForward: layout.index + 1 < layout.pages.count,
+                              turn: turn, showPanel: action)
+        return Group {
+            if let session = book.backing, let clock = session.clock { TabSheetView(session: session, clock: clock, sheet: sheet) } else { sheet }
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {
                 if hint || current.isOversized {

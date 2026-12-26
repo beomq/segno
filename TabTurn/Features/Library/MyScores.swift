@@ -121,7 +121,7 @@ struct MyScores: View {
 
     private var importTool: some View {
         Button { book.choosingFile = true } label: { ReaderTool.addPDF }
-            .accessibilityLabel(localized("Import PDF"))
+            .accessibilityLabel(localized("Import score"))
             .accessibilityIdentifier("importPDF")
     }
 
@@ -263,6 +263,7 @@ struct MyScores: View {
 
     private func details(_ score: SavedScore) -> String {
         let info = score.arrangement != nil ? localized("Playing order applied")
+            : score.tab != nil ? localized("Tab · Fit to screen")
             : score.rowSlices.map { localized("Lines · %1$@ · Fit to screen", $0.count) } ?? localized("Sections · %1$@ · Manual turns", score.slices.count)
         return [book.backingLabels[score.id], info].compactMap { $0 }.joined(separator: " · ")
     }
@@ -375,15 +376,17 @@ struct MyScores: View {
             renameFailure = nil
             renaming = score
         }.accessibilityIdentifier("renameScore")
-        Button(localized("Make a copy"), systemImage: "plus.square.on.square") {
-            book.add(score.url, copyOf: score, openAfterImport: false)
-        }.accessibilityIdentifier("duplicateScore")
+        if score.tab == nil {
+            Button(localized("Make a copy"), systemImage: "plus.square.on.square") {
+                book.add(score.url, copyOf: score, openAfterImport: false)
+            }.accessibilityIdentifier("duplicateScore")
+        }
         Divider()
         Button(localized("Delete"), systemImage: "trash", role: .destructive) { book.pendingRemoval = [score] }
     }
 
     private var importButton: some View {
-        Button { book.choosingFile = true } label: { Label(localized("Import PDF"), systemImage: "doc.badge.plus") }
+        Button { book.choosingFile = true } label: { Label(localized("Import score"), systemImage: "doc.badge.plus") }
             .accessibilityIdentifier("importPDF")
     }
 }

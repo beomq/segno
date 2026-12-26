@@ -23,6 +23,8 @@ struct MusicPage: Identifiable {
     var rowGap: CGFloat?
     /// Imported responsive rows, one region list per row.
     var sections: [[ScoreRegion]] = []
+    /// Rows of a tab the app draws itself.
+    var tab: TabPage?
 
     init(lines: ArraySlice<Staff>, entry: Int? = nil) {
         self.lines = lines
@@ -41,19 +43,27 @@ struct MusicPage: Identifiable {
     }
 
     var label: String {
+        if let tab {
+            // Only what is new on this screen, like the bars of an arrangement.
+            return Self.label(tab.sheet.paper.rows[tab.rows].flatMap(\.bars).filter { $0.visit >= id }.map { $0.number...$0.number })
+        }
         if let slice {
             let source = slice.sourceLabel
             return slice.top == 0 && slice.bottom == 1 ? source : "\(source) · \(slice.boundsLabel)"
         }
+        return Self.label(lines[id...].map(\.bars))
+    }
+
+    private static func label(_ bars: [ClosedRange<Int>]) -> String {
         var phrases: [ClosedRange<Int>] = []
-        for line in lines[id...] {
-            if let last = phrases.last, last.upperBound + 1 == line.bars.lowerBound {
-                phrases[phrases.count - 1] = last.lowerBound...line.bars.upperBound
+        for next in bars {
+            if let last = phrases.last, last.upperBound + 1 == next.lowerBound {
+                phrases[phrases.count - 1] = last.lowerBound...next.upperBound
             } else {
-                phrases.append(line.bars)
+                phrases.append(next)
             }
         }
-        let range = phrases.map { "\($0.lowerBound)–\($0.upperBound)" }.joined(separator: " → ")
+        let range = phrases.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)–\($0.upperBound)" }.joined(separator: " → ")
         return localized("Bars %1$@", range)
     }
 }

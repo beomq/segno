@@ -97,6 +97,7 @@ struct DisplayPanel: View {
                     choice(localized("Previous layout"), !book.useRows, "fixedLayout") { book.changeMode(fixed: true) }
                 }
             }
+            if let tune = book.tune, let part = book.selection?.tab { parts(of: tune, part) }
             if book.useRows {
                 line(localized("Lines shown")) {
                     ForEach(0...5, id: \.self) { n in
@@ -121,18 +122,41 @@ struct DisplayPanel: View {
                         }
                     }
                 }
-                line(localized("Line spacing")) {
-                    ForEach([8, 16, 24], id: \.self) { n in
-                        choice(n == 8 ? localized("Tight") : n == 16 ? localized("Normal") : localized("Wide"), book.display.options.gap == n, "gap.\(n)") {
-                            book.display.options.gap = n
+                if page.tab == nil {
+                    line(localized("Line spacing")) {
+                        ForEach([8, 16, 24], id: \.self) { n in
+                            choice(n == 8 ? localized("Tight") : n == 16 ? localized("Normal") : localized("Wide"), book.display.options.gap == n, "gap.\(n)") {
+                                book.display.options.gap = n
+                            }
                         }
                     }
                 }
-                Text(localized("Lines shown · %1$@ · Actual size %2$@%%", page.visibleEnd - page.visibleStart, Int((page.widthFraction * 100).rounded())))
+                Text(localized("Lines shown · %1$@ · Actual size %2$@%%", page.tab?.rows.count ?? page.visibleEnd - page.visibleStart,
+                               Int((page.widthFraction * (page.tab == nil ? 100 : CGFloat(book.display.options.percent))).rounded())))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             } else {
                 Text(book.hasBacking ? localized("This score’s turn times use the previous layout.") : localized("The saved page layout is in use. Choose Fit to screen to adjust the line count and size."))
                     .font(.footnote).foregroundStyle(.secondary).padding(.vertical, 8)
+            }
+        }
+    }
+
+    /// The part that is played, and the part whose words stand over it.
+    @ViewBuilder private func parts(of tune: TabTune, _ part: TabPart) -> some View {
+        let playable = tune.tracks.indices.filter { tune.tracks[$0].isPlayable }, singing = tune.tracks.indices.filter { tune.tracks[$0].syllables > 0 }
+        if playable.count > 1 {
+            line(localized("Part")) {
+                Picker(localized("Part"), selection: Binding(get: { part.track }, set: { book.play(TabPart(track: $0, words: tune.singer(for: $0))) })) {
+                    ForEach(playable, id: \.self) { Text(tune.partName($0)).tag($0) }
+                }.frame(maxWidth: .infinity).accessibilityIdentifier("tabPart")
+            }
+        }
+        if !singing.isEmpty {
+            line(localized("Lyrics")) {
+                Picker(localized("Lyrics"), selection: Binding(get: { part.words }, set: { book.play(TabPart(track: part.track, words: $0)) })) {
+                    Text(localized("None")).tag(Int?.none)
+                    ForEach(singing, id: \.self) { Text(tune.partName($0)).tag(Int?.some($0)) }
+                }.frame(maxWidth: .infinity).accessibilityIdentifier("tabWords")
             }
         }
     }

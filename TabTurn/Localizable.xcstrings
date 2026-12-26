@@ -1837,6 +1837,42 @@
         }
       }
     },
+    "Can’t open the saved tab. Import the file again.": {
+      "comment": "Repertoire",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t open the saved tab. Import the file again."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 악보를 열 수 없습니다. 파일을 다시 가져오세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存したTAB譜を開けません。ファイルをもう一度読み込んでください。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede abrir la tablatura guardada. Importa el archivo de nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível abrir a tablatura salva. Importe o arquivo novamente."
+          }
+        }
+      }
+    },
     "Can’t play this audio file. Choose an MP3, M4A or WAV file.": {
       "comment": "BackingTrack",
       "extractionState": "manual",
@@ -3993,6 +4029,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Acompanhamento atual"
+          }
+        }
+      }
+    },
+    "Current bar %1$@": {
+      "comment": "SheetView",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current bar %1$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 %1$@마디"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在の小節 %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compás actual %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compasso atual %1$@"
           }
         }
       }
@@ -7021,42 +7093,6 @@
         }
       }
     },
-    "Import PDF": {
-      "comment": "MyScores, ScoreMenu",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import PDF"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF 가져오기"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PDF を読み込む"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar PDF"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar PDF"
-          }
-        }
-      }
-    },
     "Import audio file": {
       "comment": "BackingPicker",
       "extractionState": "manual",
@@ -7089,6 +7125,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importar arquivo de áudio"
+          }
+        }
+      }
+    },
+    "Import score": {
+      "comment": "MyScores, ScoreMenu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import score"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "악보 가져오기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "楽譜を読み込む"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar partitura"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar partitura"
           }
         }
       }
@@ -8461,6 +8533,42 @@
         }
       }
     },
+    "Loop": {
+      "comment": "Brand",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リピート"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir"
+          }
+        }
+      }
+    },
     "Loop a section": {
       "comment": "TimingEditor",
       "extractionState": "manual",
@@ -8493,6 +8601,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "Repetir trecho"
+          }
+        }
+      }
+    },
+    "Loop from this bar": {
+      "comment": "BackingControls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop from this bar"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 마디부터 반복"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この小節から繰り返す"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir desde este compás"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir a partir deste compasso"
+          }
+        }
+      }
+    },
+    "Loop to this bar": {
+      "comment": "BackingControls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loop to this bar"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 마디까지 반복"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この小節まで繰り返す"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir hasta este compás"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir até este compasso"
+          }
+        }
+      }
+    },
+    "Lyrics": {
+      "comment": "ScoreDisplay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가사"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歌詞"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letra"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letra"
           }
         }
       }
@@ -10333,6 +10549,42 @@
         }
       }
     },
+    "Opening the tab": {
+      "comment": "Repertoire",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening the tab"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타브 악보 여는 중"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TAB譜を開いています"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo la tablatura"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrindo a tablatura"
+          }
+        }
+      }
+    },
     "Optional backing tracks": {
       "comment": "BackingPicker",
       "extractionState": "manual",
@@ -10725,6 +10977,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "As viradas salvas na partitura serão mantidas."
+          }
+        }
+      }
+    },
+    "Part": {
+      "comment": "ScoreDisplay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파트"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パート"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte"
+          }
+        }
+      }
+    },
+    "Part %1$@": {
+      "comment": "TabTune",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %1$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파트 %1$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パート%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte %1$@"
           }
         }
       }
@@ -12777,6 +13101,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salva o tempo atual e avança para a próxima tela."
+          }
+        }
+      }
+    },
+    "Save this file as Guitar Pro 5 (.gp5) or .gp, then import it again.": {
+      "comment": "TabFile",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save this file as Guitar Pro 5 (.gp5) or .gp, then import it again."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일을 기타 프로 5(.gp5)나 .gp 형식으로 저장한 뒤 다시 가져오세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルをGuitar Pro 5（.gp5）または.gp形式で保存し、もう一度読み込んでください。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda el archivo como Guitar Pro 5 (.gp5) o .gp e impórtalo de nuevo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salve o arquivo como Guitar Pro 5 (.gp5) ou .gp e importe-o novamente."
           }
         }
       }
@@ -15049,6 +15409,42 @@
         }
       }
     },
+    "Tab · Fit to screen": {
+      "comment": "MyScores",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab · Fit to screen"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "타브 악보 · 화면 맞춤"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TAB譜 · 画面に合わせる"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablatura · Ajuste automático"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tablatura · Ajuste à tela"
+          }
+        }
+      }
+    },
     "Tap Duplicate to add a copy right after the card. Touch and hold to move it, or tap Earlier or Later.": {
       "comment": "ScoreEditor",
       "extractionState": "manual",
@@ -16237,6 +16633,42 @@
         }
       }
     },
+    "This Guitar Pro file is damaged or can’t be read.": {
+      "comment": "TabFile",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Guitar Pro file is damaged or can’t be read."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기타 프로 파일은 손상되었거나 읽을 수 없습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このGuitar Proファイルは破損しているか、読み込めません。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo de Guitar Pro está dañado o no se puede leer."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este arquivo do Guitar Pro está danificado ou não pode ser lido."
+          }
+        }
+      }
+    },
     "This PDF is damaged or invalid.": {
       "comment": "ScoreLibrary",
       "extractionState": "manual",
@@ -16377,6 +16809,114 @@
           "stringUnit": {
             "state": "translated",
             "value": "As edições, os acompanhamentos e as viradas deste aparelho serão apagados. O original em Arquivos e as viradas no iCloud serão mantidos."
+          }
+        }
+      }
+    },
+    "This file is too large to open as a tab.": {
+      "comment": "TabFile",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is too large to open as a tab."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "악보로 열기에는 파일이 너무 큽니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TAB譜として開くにはファイルが大きすぎます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es demasiado grande para abrirlo como tablatura."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O arquivo é grande demais para abrir como tablatura."
+          }
+        }
+      }
+    },
+    "This file only has drums or parts without strings. Choose one with a guitar or bass part.": {
+      "comment": "TabFile",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file only has drums or parts without strings. Choose one with a guitar or bass part."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일에는 드럼처럼 줄이 없는 파트만 있습니다. 기타나 베이스가 들어 있는 파일을 골라 주세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルにはドラムなど弦のないパートしかありません。ギターかベースの入ったファイルを選んでください。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este archivo solo tiene batería o partes sin cuerdas. Elige uno con guitarra o bajo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este arquivo só tem bateria ou partes sem cordas. Escolha um com guitarra ou baixo."
+          }
+        }
+      }
+    },
+    "This score has D.C., D.S. or coda jumps. Segno doesn’t follow them and plays to the end as written.": {
+      "comment": "Reader",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This score has D.C., D.S. or coda jumps. Segno doesn’t follow them and plays to the end as written."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 악보에는 D.C., D.S.나 코다가 있습니다. Segno는 그 자리로 뛰지 않고 적힌 순서대로 끝까지 연주합니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この楽譜にはD.C.、D.S.、またはコーダの指示があります。Segnoは移動せず、書かれた順に最後まで進みます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta partitura tiene saltos D.C., D.S. o coda. Segno no los sigue y toca hasta el final tal como está escrita."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta partitura tem saltos D.C., D.S. ou coda. O Segno não os segue e toca até o fim, como está escrita."
           }
         }
       }
@@ -18181,6 +18721,42 @@
         }
       }
     },
+    "Which part do you play?": {
+      "comment": "Reader",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which part do you play?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어느 파트를 연주하나요?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どのパートを演奏しますか？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué parte tocas?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qual parte você toca?"
+          }
+        }
+      }
+    },
     "Which section should be merged?": {
       "comment": "ScoreEditor",
       "extractionState": "manual",
@@ -18321,6 +18897,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revogar consentimento para o YouTube"
+          }
+        }
+      }
+    },
+    "You can change it later in Layout.": {
+      "comment": "Reader",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can change it later in Layout."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에 ‘배치’에서 바꿀 수 있습니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あとで「表示」から変更できます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes cambiarla después en Vista."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode mudar depois em Layout."
           }
         }
       }

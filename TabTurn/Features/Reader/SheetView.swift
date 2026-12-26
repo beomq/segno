@@ -42,6 +42,8 @@ struct SheetView: UIViewRepresentable {
     var canGoForward = false
     let turn: (Int) -> Void
     var showPanel: (() -> Void)? = nil
+    /// Set for a tab: the note being played is coloured by its clock.
+    var reading: TabReading?
 
     func makeUIView(context: Context) -> SheetScrollView {
         SheetScrollView()
@@ -60,6 +62,7 @@ struct SheetView: UIViewRepresentable {
 final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
     private let paper: PaperView
     private var fittedSize = CGSize.zero
+    private var link: CADisplayLink?
 
     init(renderer: SheetRenderer = SheetRenderer()) {
         paper = PaperView(renderer: renderer)
@@ -85,7 +88,9 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
 
     /// Drops the PDF, closures, renderer (and with it the cache and document) and backing bitmap; keeps zoom and layout.
     func discardSheet() {
+        stop()
         paper.sheet = nil
+        paper.updateMarks()
         paper.content = nil
         paper.accessibilityLabel = nil
         paper.accessibilityCustomActions = nil
@@ -120,6 +125,38 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         } else if previous?.highlightedVisit != sheet.highlightedVisit || previous?.page.visibleStart != sheet.page.visibleStart {
             paper.updateMarker()
         }
+        if let reading = sheet.reading, reading.rest == nil { run() } else { stop() }
+        paper.updateMarks()
+    }
+
+    var isRunning: Bool { link != nil }
+
+    /// The display link keeps its target. Let go of the view when SwiftUI does.
+    private final class Pulse {
+        weak var view: SheetScrollView?
+        init(_ view: SheetScrollView) { self.view = view }
+        @MainActor @objc func beat(_ link: CADisplayLink) {
+            guard let view else { link.invalidate(); return }
+            view.paper.updateMarks()
+        }
+    }
+
+    private func run() {
+        guard link == nil, window != nil else { return }
+        let link = CADisplayLink(target: Pulse(self), selector: #selector(Pulse.beat))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    private func stop() {
+        link?.invalidate()
+        link = nil
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { stop() } else if let reading = paper.sheet?.reading, reading.rest == nil { run() }
     }
 
     override func layoutSubviews() {
@@ -138,6 +175,7 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         }
         paper.frame = CGRect(origin: .zero, size: canvas)
         paper.updateMarker()
+        paper.updateMarks()
         contentSize = canvas
         paper.setNeedsDisplay()
     }
@@ -181,6 +219,7 @@ private final class PaperView: UIView {
     var renderer: SheetRenderer?
     var night = false
     private let marker = UIView()
+    private let marks = TabMarks()
 
     init(renderer: SheetRenderer) {
         self.renderer = renderer
@@ -196,6 +235,14 @@ private final class PaperView: UIView {
         marker.layer.cornerRadius = 1.5
         marker.isHidden = true
         addSubview(marker)
+        addSubview(marks)
+    }
+
+    func updateMarks() {
+        guard let page = sheet?.page, let tab = page.tab, let reading = sheet?.reading else { marks.clear(); return }
+        marks.frame = bounds
+        let place = reading.clock.place(at: reading.rest ?? reading.session.liveSeconds)
+        marks.show(tab, fraction: page.widthFraction, visit: place.visit, part: place.part, night: night)
     }
 
     /// Move a small view at row boundaries without changing zoom or rerasterizing the PDF.
@@ -209,7 +256,8 @@ private final class PaperView: UIView {
         let row = frames[index]
         marker.frame = CGRect(x: max(0, row.minX - 6), y: row.minY, width: 3, height: row.height)
         marker.isHidden = false
-        accessibilityValue = localized("Current line %1$@", visit + 1)
+        let bar = sheet.page.tab?.sheet.paper.number(of: visit)
+        accessibilityValue = bar.map { localized("Current bar %1$@", $0) } ?? localized("Current line %1$@", visit + 1)
     }
 
     @available(*, unavailable)

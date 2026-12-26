@@ -319,6 +319,52 @@ final class ScorePracticeTests: XCTestCase {
         try checkLocalizedPractice("pt-BR", page: "PDF pág. 2", heading: "Viradas e prática")
     }
 
+    /// A Guitar Pro file needs no marks: it opens ready to play, slow or in a loop of whole bars.
+    func testATabPlaysByTheBeatsOfItsFile() throws {
+        continueAfterFailure = false
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).gp")
+        try TestTabs.song.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
+        app.launch()
+        let play = app.buttons["playBacking"], loop = app.buttons["loopBars"], paper = app.descendants(matching: .any)["paper"]
+        XCTAssertTrue(play.waitForExistence(timeout: 14))
+        XCTAssertFalse(app.buttons["backing"].exists)
+        XCTAssertFalse(app.buttons["practiceMedia"].exists)
+        XCTAssertFalse(app.buttons["backingOptions"].exists)
+        XCTAssertEqual(paper.value as? String, "현재 1마디")
+        shot("tab-open")
+
+        app.buttons["mediaRate"].tap()
+        app.buttons["2배"].tap()
+        play.tap()
+        wait(for: [expectation(for: NSPredicate(format: "value == '현재 3마디'"), evaluatedWith: paper)], timeout: 15)
+        loop.tap()
+        shot("tab-playing")
+        XCTAssertEqual(loop.label, "이 마디까지 반복")
+        wait(for: [expectation(for: NSPredicate(format: "value == '현재 4마디'"), evaluatedWith: paper)], timeout: 10)
+        loop.tap()
+        XCTAssertEqual(loop.label, "반복 해제")
+        for bar in ["3", "4", "3"] {
+            wait(for: [expectation(for: NSPredicate(format: "value == '현재 \(bar)마디'"), evaluatedWith: paper)], timeout: 10)
+        }
+        play.tap()
+        loop.tap()
+        XCTAssertEqual(loop.label, "이 마디부터 반복")
+
+        app.buttons["layout"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tabWords"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.descendants(matching: .any)["tabPart"].exists, "One part to play leaves nothing to choose")
+        shot("tab-layout")
+        let words = app.descendants(matching: .any)["tabWords"].firstMatch
+        words.tap()
+        app.buttons["없음"].firstMatch.tap()
+        app.buttons["cancelLayout"].tap()
+        app.buttons["layout"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '노래'")).firstMatch.waitForExistence(timeout: 4), "Cancel gives the words back")
+    }
+
     private func checkLocalizedPractice(_ language: String, page: String, heading: String) throws {
         try startUnaccompanied(language)
         XCTAssertTrue(app.staticTexts[page].exists)

@@ -39,10 +39,14 @@ struct BackingControls: View {
             PlaybackPosition(session: session, pageCount: pageCount, scrub: $scrub, style: .saved)
                 .padding(.horizontal, 4)
             rateButton
-            Button { session.pause(); showPractice() } label: { ReaderTool.media }
-                .accessibilityLabel(localized("Practice with video or audio"))
-                .accessibilityIdentifier("practiceMedia")
-            timingButton
+            if session.clock != nil {
+                loopButton
+            } else {
+                Button { session.pause(); showPractice() } label: { ReaderTool.media }
+                    .accessibilityLabel(localized("Practice with video or audio"))
+                    .accessibilityIdentifier("practiceMedia")
+                timingButton
+            }
         }.padding(.vertical, 4)
     }
 
@@ -90,6 +94,21 @@ struct BackingControls: View {
         .disabled(session.video != nil && !session.videoReady && !session.videoFailed)
     }
 
+    /// The first tap takes the start of this bar, the second the end of the bar then playing, the third lets go.
+    private var loopButton: some View {
+        Button { if session.loopEnd == nil { session.markLoop() } else { session.clearLoop() } } label: {
+            ReaderTool.loop
+                .foregroundStyle(session.loopStart == nil ? Color.segnoCream : Color.segnoGold)
+                .overlay(alignment: .topTrailing) {
+                    if session.loopStart != nil {
+                        Text(session.loopEnd == nil ? "A" : "A–B").font(.caption2.bold()).foregroundStyle(Color.segnoGold)
+                    }
+                }
+        }
+        .accessibilityLabel(session.loopStart == nil ? localized("Loop from this bar") : session.loopEnd == nil ? localized("Loop to this bar") : localized("Turn off loop"))
+        .accessibilityIdentifier("loopBars")
+    }
+
     private var rateButton: some View {
         Button { choosingRate = true } label: {
             Text("\(session.rate.formatted())×").font(.subheadline.bold().monospacedDigit())
@@ -105,7 +124,7 @@ struct BackingControls: View {
             ForEach(session.rates, id: \.self) { rate in
                 Button(localized("%1$@×", rate.formatted())) { session.changeRate(rate) }
             }
-            if session.hasScoreTiming {
+            if session.hasScoreTiming, session.clock == nil {
                 Button(localized("Create a practice copy")) { session.pause(); makeCopy() }
             }
             Button(localized("Cancel"), role: .cancel) {}

@@ -17,6 +17,7 @@
 | [App](../TabTurn/App) | 시작, 선택한 악보, 화면 전환, 여러 기능을 연결하는 상태 | 다른 곡을 고를 때 이전 곡의 위치를 기억하는 방식 |
 | [Features](../TabTurn/Features) | 보관함 Library, 악보 Reader, 편집 Editor, 반주 Playback, 설정 Settings | 연주 버튼 위치, 타이밍 편집, 동의 화면 |
 | [Core/Score](../TabTurn/Core/Score) | 악보 데이터, PDF 판독, 줄과 반복 순서, 화면별 배치 | 첫 마디 위 BPM 보존, 이전 줄을 가져올 조건 |
+| [Core/Tab](../TabTurn/Core/Tab) | 기타 프로 파일 읽기, 앱의 타브 모형, 파일 박자의 시각, 너비에 맞춘 그리기 | 음절이 겹치지 않게 마디를 넓히는 방식 |
 | [Core/Timing](../TabTurn/Core/Timing) | 시각과 연주 순서의 연결, 배속, 동기화 데이터와 충돌 판단 | 어떤 줄에서 다음 장으로 넘어갈지 계산 |
 | [Infrastructure](../TabTurn/Infrastructure) | 파일 보관, AVPlayer 관찰, iCloud 저장소, 페달과 음량 입력 | 앱에 복사한 파일을 읽거나 재생 위치를 받는 방법 |
 | [Shared](../TabTurn/Shared) | 번역, 시간 표기, 심벌, 화면 공통 동작 | 65.2초를 1분 5.2초로 표시하는 방식 |
@@ -52,6 +53,8 @@ App · Features   화면과 사용자의 의도를 연결
 | 스캔본에서 첫 코드가 가려진다 | [PrintedDirections](../TabTurn/Core/Score/PrintedDirections.swift) → [ScoreScan](../TabTurn/Core/Score/ScoreScan.swift) → [PDFLayout](../TabTurn/Core/Score/PDFLayout.swift) | [LibraryTests](../TabTurnTests/LibraryTests.swift) |
 | 한 줄만 보이거나 이전 줄이 안 남는다 | [ResponsiveLayout](../TabTurn/Core/Score/ResponsiveLayout.swift)과 [ScoreDisplay](../TabTurn/Features/Reader/ScoreDisplay.swift) | [ResponsiveLayoutTests](../TabTurnTests/ResponsiveLayoutTests.swift) |
 | 반주 없이도 잘못된 때에 넘어간다 | BackingSession의 `tick` → `update` → `follow`, [RowTiming](../TabTurn/Core/Timing/RowTiming.swift) | [BackingTests](../TabTurnTests/BackingTests.swift) |
+| 기타 프로 파일이 안 열리거나 음이 다르다 | [TabFile](../TabTurn/Core/Tab/TabFile.swift) → [GuitarProArchive](../TabTurn/Core/Tab/GuitarProArchive.swift) 또는 [GuitarProStream](../TabTurn/Core/Tab/GuitarProStream.swift) → [TabTune](../TabTurn/Core/Tab/TabTune.swift) | [TabFileTests](../TabTurnTests/TabFileTests.swift) |
+| 음에 색이 늦게 들어온다 | [TabMarks](../TabTurn/Features/Reader/TabMarks.swift)와 [TabPage](../TabTurn/Core/Tab/TabPage.swift)의 `marks` | [TabReaderTests](../TabTurnTests/TabReaderTests.swift) |
 | 동기화가 안 된다 | [TurnSync](../TabTurn/App/TurnSync.swift) → [CloudTurnStore](../TabTurn/Infrastructure/Sync/CloudTurnStore.swift) → [SharedTurns](../TabTurn/Core/Timing/SharedTurns.swift) | [TurnSyncTests](../TabTurnTests/TurnSyncTests.swift) |
 
 ## 의존성과 파일 관리

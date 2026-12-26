@@ -25,6 +25,9 @@ struct SavedScore: Identifiable, Codable, Hashable, Sendable {
         arrangement == nil && rowSlices != nil && (lineScanVersion ?? 1) < Self.currentLineScan
     }
 
+    /// Set for a score read from a tab file. Its rows are the bars in playing order.
+    var tab: TabPart?
+
     init(id: UUID = UUID(), title: String, slices: [ScoreSlice]) {
         self.id = id
         self.title = title
