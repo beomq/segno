@@ -316,6 +316,50 @@ enum PDFLayout {
         }
     }
 
+    /// Flowing paper spends time on all it passes. Shorten wide blank bands inside a row, such as
+    /// the foot of a page, and keep everything printed. Widths are in 976-wide units, like row gaps.
+    static func closedUp(_ rows: [MusicPage], document: CGPDFDocument, wider limit: Int = 40, margin: Int = 12) -> [MusicPage] {
+        func pixels(_ units: Int) -> Int { units * PageGeometry.width / 976 }
+        var scans: [Int: [Int]] = [:]
+        func ink(_ index: Int) -> [Int] {
+            if let known = scans[index] { return known }
+            var links: [ClosedRange<Int>] = []
+            let scan = document.page(at: index).map { PageGeometry.ink($0, size: $0.visibleSize, links: &links) } ?? []
+            scans[index] = scan
+            return scan
+        }
+        func close(_ part: ScoreRegion) -> [ScoreRegion] {
+            let ink = ink(part.page), height = Double(ink.count)
+            let first = Int((part.top * height).rounded(.up)), last = Int(part.bottom * height)
+            guard first < last, last <= ink.count, ink[first..<last].contains(where: { $0 > 0 }) else { return [part] }
+            var kept: [ScoreRegion] = []
+            var top = part.top
+            func keep(to bottom: Double) {
+                guard bottom > top else { return }
+                var piece = part
+                piece.top = top
+                piece.bottom = bottom
+                kept.append(piece)
+            }
+            var y = first
+            while y < last {
+                guard ink[y] == 0 else { y += 1; continue }
+                let start = y
+                while y < last, ink[y] == 0 { y += 1 }
+                guard y - start > pixels(limit) else { continue }
+                if start > first { keep(to: Double(start + pixels(margin)) / height) }
+                top = y < last ? Double(y - pixels(margin)) / height : part.bottom
+            }
+            keep(to: part.bottom)
+            return kept
+        }
+        return rows.map { row in
+            var row = row
+            row.regions = row.regions.flatMap(close)
+            return row
+        }
+    }
+
     static func pages(_ score: SavedScore, document: CGPDFDocument, overlap: Bool,
                       hideTitle: Bool = false) -> [MusicPage] {
         var legacy: [Int: PageGeometry] = [:]

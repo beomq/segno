@@ -90,4 +90,56 @@ extension ReadingLayout {
         }
         return ReadingLayout(pages: pages, position: pages.lastIndex { $0.id <= position } ?? 0)
     }
+
+    /// Flowing paper: every visit is a screen of its own, so a turn, a hold and the clock all move
+    /// by one row. No row takes more than half the height, which keeps the next one in sight.
+    static func flowing(song: Song?, rows: [MusicPage], size: CGSize, options: LayoutOptions) -> ReadingLayout {
+        var single = options
+        single.rowLimit = 1
+        single.overlap = 0
+        let percent = CGFloat(min(max(options.percent, 40), 100)) / 100
+        let half = size.width > 0 ? size.height / 2 / size.width : 0
+        let pages = responsive(song: song, rows: rows, size: size, options: single, position: 0).pages.map { page in
+            var page = page
+            page.widthFraction = half > 0 ? min(percent, half / page.paperHeight) : percent
+            return page
+        }
+        return ReadingLayout(pages: pages, position: 0)
+    }
+}
+
+/// The rows of a flowing score on one long sheet. Neighbours share one gap, as on a turned page.
+struct FlowPaper: Equatable {
+    private(set) var frames: [CGRect] = []
+    /// Distance from the top of the window to the top of the row being played: a third of the
+    /// height, or lower when a tall row would lose its top before its time is over.
+    private(set) var readingLine: CGFloat = 0
+
+    init() {}
+
+    init(pages: [MusicPage], size: CGSize, scale: CGFloat) {
+        func pixels(_ value: CGFloat) -> CGFloat { (value * max(1, scale)).rounded() / max(1, scale) }
+        var top: CGFloat = 0
+        frames = pages.map { page in
+            let frame = CGRect(x: 0, y: top, width: size.width, height: pixels(page.canvasHeight(for: size.width)))
+            top = frame.maxY - pixels((page.rowGap ?? 0) / 976 * size.width * page.widthFraction)
+            return frame
+        }
+        let tallest = frames.map(\.height).max() ?? 0
+        readingLine = pixels(min(max(size.height / 3, tallest), size.height / 2))
+    }
+
+    /// Indices of the rows that touch a stretch of the sheet.
+    func rows(from top: CGFloat, to bottom: CGFloat) -> Range<Int> {
+        func first(_ reached: (CGRect) -> Bool) -> Int {
+            var low = 0, high = frames.count
+            while low < high {
+                let middle = (low + high) / 2
+                if reached(frames[middle]) { high = middle } else { low = middle + 1 }
+            }
+            return low
+        }
+        let start = first { $0.maxY > top }
+        return start..<max(start, first { $0.minY >= bottom })
+    }
 }

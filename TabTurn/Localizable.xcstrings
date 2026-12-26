@@ -6445,6 +6445,42 @@
         }
       }
     },
+    "Flow upward": {
+      "comment": "ScoreDisplay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow upward"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "위로 흐르기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上へ流す"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluir hacia arriba"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fluir para cima"
+          }
+        }
+      }
+    },
     "Follow the turn times saved with this score.": {
       "comment": "BackingControls",
       "extractionState": "manual",
@@ -7634,7 +7670,7 @@
       }
     },
     "Last line": {
-      "comment": "BackingControls, ScoreEditor",
+      "comment": "BackingControls, ScoreEditor, PlaybackPosition",
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -9037,6 +9073,42 @@
         }
       }
     },
+    "Mark your turns once in Timing, and the score will flow from then on.": {
+      "comment": "ScoreDisplay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark your turns once in Timing, and the score will flow from then on."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘기록’에서 넘길 때를 한 번 기록해 두면 그다음부터 악보가 위로 흐릅니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「記録」でめくるタイミングを一度記録すると、次から楽譜が上へ流れます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca una vez los cambios en «Marcar» y la partitura fluirá a partir de entonces."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marque as viradas uma vez em “Marcar” e a partitura passará a fluir."
+          }
+        }
+      }
+    },
     "Marking turns": {
       "comment": "BackingSession",
       "extractionState": "manual",
@@ -9645,6 +9717,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Novos tempos"
+          }
+        }
+      }
+    },
+    "Next line": {
+      "comment": "Reader",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next line"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 줄"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の段"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea siguiente"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima linha"
           }
         }
       }
@@ -11409,6 +11517,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Layout anterior"
+          }
+        }
+      }
+    },
+    "Previous line": {
+      "comment": "Reader",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous line"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이전 줄"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の段"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea anterior"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linha anterior"
           }
         }
       }
@@ -17173,6 +17317,42 @@
         }
       }
     },
+    "Turn pages": {
+      "comment": "ScoreDisplay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn pages"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 장씩 넘기기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1枚ずつめくる"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasar páginas"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virar páginas"
+          }
+        }
+      }
+    },
     "Turn pages with volume buttons": {
       "comment": "RemoteSettings",
       "extractionState": "manual",
@@ -18249,6 +18429,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Com um vídeo do YouTube aberto, os botões só ajustam o volume. Na partitura ou com um arquivo de áudio, ativar esta opção também muda o volume ao virar a página."
+          }
+        }
+      }
+    },
+    "While playing": {
+      "comment": "ScoreDisplay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While playing"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재생할 때"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生中"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al sonar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ao tocar"
           }
         }
       }

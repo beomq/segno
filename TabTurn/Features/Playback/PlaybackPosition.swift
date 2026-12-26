@@ -36,7 +36,7 @@ struct PlaybackPosition: View {
                     let remaining = intro ? (timing.start - session.seconds) / session.rate :
                         timing.remaining(at: session.seconds, rate: session.rate)
                     if session.page + 1 == pageCount && !intro {
-                        Text(localized("Last page")).foregroundStyle(Color.segnoCream)
+                        Text(session.flowing ? localized("Last line") : localized("Last page")).foregroundStyle(Color.segnoCream)
                             .accessibilityIdentifier("finalScreen")
                     } else if timing.waitingForTap && !intro {
                         // A forecast alone cannot turn a manually timed screen.
@@ -111,7 +111,7 @@ struct ScreenReadout: View {
                     Text(remaining == 0 && timing.waitingForTap ? localized("Awaiting tap") : countdown)
                         .fontWeight(.semibold).foregroundStyle(Color.segnoGold)
                 } else if session.followingSaved {
-                    Text(localized("Last page")).fontWeight(.semibold).foregroundStyle(Color.segnoGold)
+                    Text(session.flowing ? localized("Last line") : localized("Last page")).fontWeight(.semibold).foregroundStyle(Color.segnoGold)
                 }
                 Spacer(minLength: 0)
                 Text(localized("End ≈ %1$@", timing.scoreEnd.shortClock)).foregroundStyle(Color.segnoCream.opacity(0.82))

@@ -57,21 +57,20 @@ struct SheetView: UIViewRepresentable {
     }
 }
 
-final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
-    private let paper: PaperView
-    private var fittedSize = CGSize.zero
+/// What turned and flowing paper share: taps at the edges, swipes and the same turns for VoiceOver.
+class PaperScrollView: UIScrollView {
+    var turn: ((Int) -> Void)?
+    var showPanel: (() -> Void)?
+    /// The element VoiceOver reads as the score.
+    var spokenPaper: UIView { self }
 
-    init(renderer: SheetRenderer = SheetRenderer()) {
-        paper = PaperView(renderer: renderer)
+    init() {
         super.init(frame: .zero)
         backgroundColor = .white
         contentInsetAdjustmentBehavior = .never
         allowsKeyboardScrolling = false
-        delegate = self
-        maximumZoomScale = 4
         showsVerticalScrollIndicator = false
         showsHorizontalScrollIndicator = false
-        addSubview(paper)
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
             let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped))
@@ -83,8 +82,57 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    func offerTurns(back: Bool, forward: Bool) {
+        let offered = [back ? TurnAction.previous.title : nil, forward ? TurnAction.next.title : nil].compactMap { $0 }
+        guard spokenPaper.accessibilityCustomActions?.map(\.name) != offered else { return }
+        spokenPaper.accessibilityCustomActions = (back ? [turnAction(.previous)] : []) + (forward ? [turnAction(.next)] : [])
+    }
+
+    private func turnAction(_ direction: TurnAction) -> UIAccessibilityCustomAction {
+        UIAccessibilityCustomAction(name: direction.title) { [weak self] action in
+            guard let self, zoomScale == 1, let turn, let step = direction.step,
+                  spokenPaper.accessibilityCustomActions?.contains(where: { $0 === action }) == true else { return false }
+            turn(step)
+            return true
+        }
+    }
+
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        let fraction = (tap.location(in: self).x - bounds.minX) / max(bounds.width, 1)
+        if (0.30...0.70).contains(fraction), let showPanel {
+            showPanel()
+            return
+        }
+        guard zoomScale == 1 else { return }
+        turn?(fraction < 0.5 ? -1 : 1)
+    }
+
+    @objc private func swiped(_ swipe: UISwipeGestureRecognizer) {
+        guard zoomScale == 1 else { return }
+        turn?(swipe.direction == .left ? 1 : -1)
+    }
+}
+
+final class SheetScrollView: PaperScrollView, UIScrollViewDelegate {
+    private let paper: PaperView
+    private var fittedSize = CGSize.zero
+    override var spokenPaper: UIView { paper }
+
+    init(renderer: SheetRenderer = SheetRenderer()) {
+        paper = PaperView(renderer: renderer)
+        super.init()
+        delegate = self
+        maximumZoomScale = 4
+        addSubview(paper)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
     /// Drops the PDF, closures, renderer (and with it the cache and document) and backing bitmap; keeps zoom and layout.
     func discardSheet() {
+        turn = nil
+        showPanel = nil
         paper.sheet = nil
         paper.content = nil
         paper.accessibilityLabel = nil
@@ -102,13 +150,10 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
             || previous?.document !== sheet.document
         paper.sheet = sheet
         paper.content = content
+        turn = sheet.turn
+        showPanel = sheet.showPanel
         paper.accessibilityLabel = localized("Score, %1$@", sheet.page.label)
-        if previous?.canGoBack != sheet.canGoBack || previous?.canGoForward != sheet.canGoForward {
-            var actions: [UIAccessibilityCustomAction] = []
-            if sheet.canGoBack { actions.append(turnAction(.previous)) }
-            if sheet.canGoForward { actions.append(turnAction(.next)) }
-            paper.accessibilityCustomActions = actions
-        }
+        offerTurns(back: sheet.canGoBack, forward: sheet.canGoForward)
         if paper.night != sheet.night {
             paper.night = sheet.night
             backgroundColor = sheet.night ? PaperTone.nightPaper : .white
@@ -150,29 +195,6 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         paper.setNeedsDisplay()
     }
 
-    private func turnAction(_ direction: TurnAction) -> UIAccessibilityCustomAction {
-        UIAccessibilityCustomAction(name: direction.title) { [weak self] action in
-            guard let self, zoomScale == 1, let sheet = paper.sheet, let step = direction.step,
-                  paper.accessibilityCustomActions?.contains(where: { $0 === action }) == true else { return false }
-            sheet.turn(step)
-            return true
-        }
-    }
-
-    @objc private func tapped(_ tap: UITapGestureRecognizer) {
-        let fraction = (tap.location(in: self).x - bounds.minX) / max(bounds.width, 1)
-        if (0.30...0.70).contains(fraction), let show = paper.sheet?.showPanel {
-            show()
-            return
-        }
-        guard zoomScale == 1 else { return }
-        paper.sheet?.turn(fraction < 0.5 ? -1 : 1)
-    }
-
-    @objc private func swiped(_ swipe: UISwipeGestureRecognizer) {
-        guard zoomScale == 1 else { return }
-        paper.sheet?.turn(swipe.direction == .left ? 1 : -1)
-    }
 }
 
 private final class PaperView: UIView {

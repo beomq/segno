@@ -281,7 +281,8 @@ struct Reader: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
                     .accessibilityIdentifier(book.selection.map { "score.\($0.id.uuidString)" } ?? "bars")
-                Text(localized("%1$@ / %2$@", index + 1, pages.count))
+                Text(book.flowStarts == nil ? localized("%1$@ / %2$@", index + 1, pages.count) :
+                    localized("Line %1$@ of %2$@", index + 1, pages.count))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Color.secondary)
                     .minimumScaleFactor(0.7)
@@ -374,9 +375,11 @@ struct Reader: View {
                 FullScreenTurnBar(session: session)
             }
         }
-        .onChange(of: TimingLayout(session: book.backing, pages: pages, responsive: book.useRows), initial: true) { _, value in
+        .onChange(of: TimingLayout(session: book.backing, pages: pages, responsive: book.useRows,
+                                   flowing: book.flowStarts != nil), initial: true) { _, value in
             if value.track != nil {
-                book.backing?.configure(entries: value.entries, retained: value.retained, responsive: value.responsive)
+                book.backing?.configure(entries: value.entries, retained: value.retained, responsive: value.responsive,
+                                        flowing: value.flowing)
             }
         }
         .onChange(of: current.isOversized && book.backing?.playing == true, initial: true) { _, blocked in
@@ -394,10 +397,18 @@ struct Reader: View {
                        turn: @escaping (Int) -> Void) -> some View {
         let current = layout.current
         let action: (() -> Void)? = full ? { openPanel() } : nil
-        return SheetView(document: document, page: current, night: paperTone.isNight(in: scheme),
-                         highlightedVisit: book.backing?.highlightedVisit,
-                         canGoBack: layout.index > 0, canGoForward: layout.index + 1 < layout.pages.count,
-                         turn: turn, showPanel: action)
+        let night = paperTone.isNight(in: scheme)
+        let canGoBack = layout.index > 0, canGoForward = layout.index + 1 < layout.pages.count
+        return Group {
+            if let session = book.backing, let starts = book.flowStarts {
+                FlowingSheet(document: document, pages: layout.pages, starts: starts, session: session, night: night,
+                             canGoBack: canGoBack, canGoForward: canGoForward, turn: turn, showPanel: action)
+            } else {
+                SheetView(document: document, page: current, night: night,
+                          highlightedVisit: book.backing?.highlightedVisit,
+                          canGoBack: canGoBack, canGoForward: canGoForward, turn: turn, showPanel: action)
+            }
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {
                 if hint || current.isOversized {
@@ -574,7 +585,8 @@ struct Reader: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .opacity(disabled ? 0.35 : 1)
-        .accessibilityLabel(step > 0 ? localized("Next page") : localized("Previous page"))
+        .accessibilityLabel(book.flowStarts == nil ? (step > 0 ? localized("Next page") : localized("Previous page")) :
+            (step > 0 ? localized("Next line") : localized("Previous line")))
         .accessibilityIdentifier(step > 0 ? "next" : "previous")
     }
 }
@@ -592,7 +604,8 @@ private struct FullScreenTurnBar: View {
     let session: BackingSession
 
     var body: some View {
-        if let progress = session.nextTurnProgress {
+        // Flowing paper already shows what comes next.
+        if !session.flowing, let progress = session.nextTurnProgress {
             GeometryReader { bounds in
                 ZStack(alignment: .leading) {
                     Color.segnoInk.opacity(0.24)
@@ -617,11 +630,13 @@ private struct TimingLayout: Equatable {
     let entries: [Int]
     let retained: [Int]
     let responsive: Bool
+    let flowing: Bool
 
-    @MainActor init(session: BackingSession?, pages: [MusicPage], responsive: Bool) {
+    @MainActor init(session: BackingSession?, pages: [MusicPage], responsive: Bool, flowing: Bool) {
         sessionID = session.map(ObjectIdentifier.init)
         track = session?.active?.id
         self.responsive = responsive
+        self.flowing = flowing
         entries = track == nil ? [] : pages.map(\.id)
         retained = track == nil ? [] : pages.map { $0.id - $0.visibleStart }
     }

@@ -86,9 +86,12 @@ final class BackingSession {
     private let rowBars: [Int]?
     let hasPrintedTempo: Bool
     private var responsive = false
+    /// Each screen is one row of flowing paper. Turning early has no meaning there.
+    private(set) var flowing = false
     private(set) var loadFailed = false
     @ObservationIgnored private var clockTask: Task<Void, Never>?
     @ObservationIgnored private var anchor: (instant: ContinuousClock.Instant, seconds: Double)?
+    @ObservationIgnored private var videoSample: (instant: ContinuousClock.Instant, seconds: Double)?
 
     init(score: SavedScore, preview: Bool = false, now: @escaping () -> ContinuousClock.Instant = { .now }) {
         store = BackingStore(score: score)
@@ -273,6 +276,19 @@ final class BackingSession {
         return visit
     }
 
+    /// The row a player turned to, until the clock moves on.
+    var heldVisit: Int? { manualTurn?.visit }
+
+    /// Row starts for paper that flows with the clock. Nil while marking, or without any times.
+    var flowStarts: [Double]? {
+        guard activeMatchesScore, !usesLegacyTiming, !recording, !measuringFirstLine else { return nil }
+        let starts = timeline.rowStarts(after: active?.rowTiming?.start ?? 0)
+        // With a video or audio file, a take that is still missing rows can be continued at any moment.
+        guard followingSaved || (!scoreOnly && starts.count == rests.count) else { return nil }
+        let heard = duration > 0 ? starts.prefix { $0 < duration } : starts[...]
+        return heard.count > 1 ? Array(heard) : nil
+    }
+
     private func updateHighlight() {
         var visit: Int?
         if activeMatchesScore, !usesLegacyTiming, responsive {
@@ -323,7 +339,7 @@ final class BackingSession {
     }
 
     /// Reader supplies the first NEW occurrence and number of retained rows on each screen.
-    func configure(entries next: [Int], retained carry: [Int], responsive: Bool) {
+    func configure(entries next: [Int], retained carry: [Int], responsive: Bool, flowing: Bool = false) {
         guard !usesLegacyTiming else { return }
         let count = score.arrangement?.lines.count ?? (score.rowSlices ?? score.slices).count
         guard responsive, next.first == 0, next.count == carry.count,
@@ -337,7 +353,7 @@ final class BackingSession {
             message = BackingError.invalidLayout.localizedDescription
             return
         }
-        guard !self.responsive || next != entries || carry != retained else { return }
+        guard !self.responsive || next != entries || carry != retained || flowing != self.flowing else { return }
         let visit: Int
         if measuringFirstLine { visit = 0 }
         else if let manualTurn { visit = manualTurn.visit }
@@ -346,6 +362,7 @@ final class BackingSession {
         entries = next
         retained = carry
         self.responsive = true
+        self.flowing = flowing
         refreshEntrySummary()
         updateHighlight()
         if manualTurn == nil, !recording, !measuringFirstLine, activeMatchesScore {
@@ -801,7 +818,7 @@ final class BackingSession {
         }
         // In a fresh recording the tap is the actual transition. Silent rows
         // must not silently move it to an earlier line when replaying.
-        if track.method != nil && track.lead == 0 { return time }
+        if flowing || (track.method != nil && track.lead == 0) { return time }
         func retainedStart(_ row: Int) -> Double? {
             if track.rowTiming?.guide != nil { return timeline.time(for: row) }
             return track.rowTiming?.time(for: row)
@@ -824,7 +841,7 @@ final class BackingSession {
         if let start = track.rowTiming?.start, time < start { return 0 }
         let visit = timedVisit(at: time)
         var target = entries.pageContaining(visit)
-        if early && (track.lead != 0 || track.method == nil) {
+        if early && !flowing && (track.lead != 0 || track.method == nil) {
             for index in entries.indices.dropFirst(target + 1) {
                 guard let threshold = boundary(index, forecast: false), time >= threshold else { break }
                 target = index
@@ -918,6 +935,7 @@ final class BackingSession {
         let reachedEnd = limit > 0 && time >= limit
         let wasPlaying = playing
         if playing != running { playing = running }
+        if video != nil { videoSample = (now(), time) }
         if let start = loopStart, let end = loopEnd, time >= end, running || (wasPlaying && reachedEnd) {
             seek(start)
             if !running { togglePlay() }
@@ -969,9 +987,27 @@ final class BackingSession {
     /// Sampling uses elapsed monotonic time, not accumulated timer intervals.
     func tick() {
         guard localPlayback, playing, let anchor else { return }
-        let elapsed = anchor.instant.duration(to: now()).components
-        let delta = max(0, Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
-        update(time: anchor.seconds + delta * rate, length: duration, running: true)
+        update(time: anchor.seconds + elapsed(since: anchor.instant) * rate, length: duration, running: true)
+    }
+
+    private func elapsed(since instant: ContinuousClock.Instant) -> Double {
+        let elapsed = instant.duration(to: now()).components
+        return max(0, Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+    }
+
+    /// The clock at this instant, between two samples. Reading it neither turns nor saves anything.
+    var liveSeconds: Double {
+        guard playing, pendingSeek == nil else { return seconds }
+        var time = seconds
+        if let audio { time = audio.currentTime().seconds }
+        else if let anchor { time = anchor.seconds + elapsed(since: anchor.instant) * rate }
+        else if let videoSample {
+            // A video that stops reporting must not run on by itself.
+            time = videoSample.seconds + min(0.5, elapsed(since: videoSample.instant)) * rate
+        }
+        guard time.isFinite, time >= 0 else { return seconds }
+        let limit = localPlayback ? playbackLimit : duration
+        return min(time, loopEnd ?? .infinity, limit > 0 ? limit : .infinity)
     }
 
     func pause() {

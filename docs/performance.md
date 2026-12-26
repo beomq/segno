@@ -23,10 +23,28 @@ Apple의 [타이머 사용 줄이기](https://developer.apple.com/library/archiv
 - [SheetView](../TabTurn/Features/Reader/SheetView.swift)는 현재 줄 표시를 별도로 움직인다. [SheetRenderer](../TabTurn/Features/Reader/SheetRenderer.swift)는 문서, 그릴 영역, 크기, 배율이 맞으면 기존 그림을 사용한다. 최근에 사용한 순서로 보관하며 그림 예산은 렌더러당 64MiB다. 메모리 경고를 받으면 비운다.
 - [표지 생성](../TabTurn/Infrastructure/Storage/ScoreCoverEncoder.swift)과 [보관함 표지 표시](../TabTurn/Features/Library/ScoreCover.swift)를 분리했다. 보관함은 작은 표지 파일을 읽는다. 표지 캐시의 비용 제한은 24MiB다. 두 수치는 앱 전체 메모리 상한을 뜻하지 않는다.
 
+## 위로 흐르는 악보
+
+[FlowSheetView](../TabTurn/Features/Reader/FlowSheetView.swift)는 이미 그린 줄의 그림만 옮긴다. 화면에 보이는 줄과 위아래로 화면 절반만큼의 줄만 들고 있고, 새 줄은 보이기 전에 한 프레임에 하나씩 그린다. 그림은 넘기는 화면과 같은 SheetRenderer 캐시를 쓴다. 재생을 멈추면 화면 갱신 요청(CADisplayLink)을 없앤다.
+
+한 쪽 악보의 연주 순서를 40번 이어 붙인 320줄 악보를 390×844 창에서 12초씩 재생해 비교했다. iPhone 17e 시뮬레이터(iOS 27.3), 디버그 빌드다.
+
+| 상황 | 한 장씩 넘기기 | 위로 흐르기 |
+| --- | --- | --- |
+| 재생 중 앱의 CPU 사용 | 3.2% | 3.4% |
+| 25ms를 넘긴 프레임 | 716개 중 1개 | 721개 중 0개 |
+| 앱 메모리, 열기 전 → 재생 중 최고값 | 29 → 53MB | 37 → 61MB |
+| 일시 정지 중 앱의 CPU 사용 | 0.05% | 0.03% |
+
+한 장씩 넘기기를 먼저 재고 같은 앱에서 이어서 위로 흐르기를 쟀다. 그래서 시작값이 다르며, 늘어난 양은 둘 다 24MB다.
+
+종이를 옮기고 화면에 반영하는 데 프레임당 평균 0.05ms가 걸렸다. 새 줄을 그리는 프레임이 가장 길었고 5.0ms였다. 60초 동안 PDF는 여는 순간을 포함해 6번 그렸다. 실제 아이폰의 배터리와 발열은 재지 않았다.
+
 ## 재현할 수 있는 검사
 
 - [AudioMatchTests](../TabTurnTests/AudioMatchTests.swift)의 `testPausedAudioSleepsUntilASeekOrAPlaybackChange`는 실제 AVPlayer에 합성한 무음 WAV를 연결한다. 준비 후 정지 상태를 0.48초간 비교했을 때 수정 전 관찰 횟수는 3회에서 9회로 늘었다. 변경 후 같은 구간의 **증가량은 0회**였다. 정지 중 탐색, 다시 재생, 재정지와 관찰 취소도 검사한다.
 - [PerformanceTests](../TabTurnTests/PerformanceTests.swift)의 `testVideoOnlySamplesWhilePlayingOrWaitingForASeek`는 앱에 들어간 JavaScript를 모의 플레이어와 가상 타이머로 실행한다. 정지·종료 후 예약 0개, 재생 중 1개, 연속 탐색 시 최종 위치까지 확인한다. 실제 YouTube 내부에서 사용하는 타이머 수는 이 검사에 포함되지 않는다.
+- [ScoreFlowTests](../TabTurnTests/ScoreFlowTests.swift)의 `testFramesMoveFinishedRowsAndHoldOnlyThoseNearby`는 300줄 악보를 60초 흘려보내며 PDF를 그린 횟수, 들고 있는 줄 수, 멈췄을 때 화면 갱신이 끝나는지를 확인한다.
 - [RenderingTests](../TabTurnTests/RenderingTests.swift)는 같은 페이지 재사용, 확대 중 현재 줄 표시, 메모리 경고, 캐시 한도와 문서 해제 등을 확인한다. 같은 그림을 재사용했는지와 SwiftUI가 화면 구성을 몇 번 계산했는지는 다른 지표다.
 
 ### 조작부 전체가 다시 계산되는 횟수

@@ -6,6 +6,7 @@
 2. Reader가 가진 `book`은 [Repertoire](../TabTurn/App/Repertoire.swift) 한 개다. PDF가 없을 때는 [내 악보](../TabTurn/Features/Library/MyScores.swift)를 보여 준다. 곡을 고르면 `open`이 해당 곡의 문서와 반주 상태를 연결한다.
 3. 다음 쪽 버튼과 악보를 넘기는 손짓은 `book.turn`으로 모인다. 페달은 [Remote](../TabTurn/Infrastructure/Input/Remote.swift)의 설정을 거쳐 `book.perform`에 들어간다. `layout(for:)`에서 현재 화면에 들어가는 줄을 찾는다.
 4. [SheetView](../TabTurn/Features/Reader/SheetView.swift)가 현재 쪽과 강조할 줄을 받고, [SheetRenderer](../TabTurn/Features/Reader/SheetRenderer.swift)가 필요한 PDF 영역의 그림을 준비한다. 같은 화면에서 강조 줄만 바뀌면 표시만 이동한다.
+   위로 흐르기를 고른 악보는 [FlowSheetView](../TabTurn/Features/Reader/FlowSheetView.swift)가 대신 보여 준다. [ScoreFlow](../TabTurn/Core/Timing/ScoreFlow.swift)가 재생 시각을 종이의 위치로 바꾸고, 화면은 미리 그린 줄의 그림만 옮긴다. 이때는 줄 하나를 한 화면으로 세므로 넘기기, 손으로 옮긴 뒤 돌아오기, 탐색이 모두 줄 단위로 같은 [BackingSession](../TabTurn/Features/Playback/BackingSession.swift) 규칙을 쓴다.
 5. [연주 테스트](../TabTurnTests/PerformanceTests.swift)의 `testPedalAcrossARepeatNeverStartsPlayback`에서 페달로 반복 구간을 넘겨도 재생이 시작되지 않는 조건을 읽어 본다.
 
 ## 폴더를 나눈 기준

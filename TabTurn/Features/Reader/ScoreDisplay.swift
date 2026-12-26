@@ -3,6 +3,21 @@ import SwiftUI
 struct ScoreDisplay: Codable, Equatable {
     var fixed = false
     var options = LayoutOptions()
+    /// Let the paper flow upward while the score plays, instead of turning screens.
+    var flow = false
+
+    init(fixed: Bool = false, options: LayoutOptions = LayoutOptions()) {
+        self.fixed = fixed
+        self.options = options
+    }
+
+    /// Layouts saved before flowing paper have no such key. They must keep their size and rows.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        fixed = try values.decode(Bool.self, forKey: .fixed)
+        options = try values.decode(LayoutOptions.self, forKey: .options)
+        flow = try values.decodeIfPresent(Bool.self, forKey: .flow) ?? false
+    }
 
     static func load(_ score: SavedScore) -> Self {
         if let data = UserDefaults.standard.data(forKey: "display.\(score.id)"),
@@ -33,6 +48,9 @@ struct DisplayPanel: View {
     let isFull: Bool
     let close: (Bool) -> Void
     let exitFull: () -> Void
+    /// Rows per screen and kept rows only describe turned pages. They stay in place, dimmed,
+    /// so the panel keeps its height and the button just tapped does not move away.
+    private var flowing: Bool { book.flowStarts != nil }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -66,6 +84,7 @@ struct DisplayPanel: View {
                 Button(localized("Defaults")) {
                     if !book.hasBacking { book.changeMode(fixed: false) }
                     book.display.options = LayoutOptions()
+                    book.display.flow = false
                 }
                 .accessibilityIdentifier("resetLayout")
                 .disabled(book.backing?.usesLegacyTiming == true)
@@ -98,6 +117,10 @@ struct DisplayPanel: View {
                 }
             }
             if book.useRows {
+                line(localized("While playing")) {
+                    choice(localized("Turn pages"), !book.display.flow, "flow.off") { book.display.flow = false }
+                    choice(localized("Flow upward"), book.display.flow, "flow.on") { book.display.flow = true }
+                }
                 line(localized("Lines shown")) {
                     ForEach(0...5, id: \.self) { n in
                         choice(n == 0 ? localized("Auto") : "\(n)", book.display.options.rowLimit == n, "rowLimit.\(n)") {
@@ -105,6 +128,7 @@ struct DisplayPanel: View {
                         }
                     }
                 }
+                .disabled(flowing).opacity(flowing ? 0.35 : 1)
                 line(localized("Score size")) {
                     Button { book.display.options.percent -= 5 } label: {
                         Image(systemName: "minus.circle").frame(width: 44, height: 42)
@@ -121,6 +145,7 @@ struct DisplayPanel: View {
                         }
                     }
                 }
+                .disabled(flowing).opacity(flowing ? 0.35 : 1)
                 line(localized("Line spacing")) {
                     ForEach([8, 16, 24], id: \.self) { n in
                         choice(n == 8 ? localized("Tight") : n == 16 ? localized("Normal") : localized("Wide"), book.display.options.gap == n, "gap.\(n)") {
@@ -128,8 +153,16 @@ struct DisplayPanel: View {
                         }
                     }
                 }
-                Text(localized("Lines shown · %1$@ · Actual size %2$@%%", page.visibleEnd - page.visibleStart, Int((page.widthFraction * 100).rounded())))
-                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                if book.display.flow && !flowing {
+                    Text(localized("Mark your turns once in Timing, and the score will flow from then on."))
+                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("flowNeedsTimes")
+                } else {
+                    Text(localized("Lines shown · %1$@ · Actual size %2$@%%", page.visibleEnd - page.visibleStart, Int((page.widthFraction * 100).rounded())))
+                        .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        .opacity(flowing ? 0 : 1).accessibilityHidden(flowing)
+                }
             } else {
                 Text(book.hasBacking ? localized("This score’s turn times use the previous layout.") : localized("The saved page layout is in use. Choose Fit to screen to adjust the line count and size."))
                     .font(.footnote).foregroundStyle(.secondary).padding(.vertical, 8)

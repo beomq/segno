@@ -375,6 +375,9 @@ struct PlaybackTimeline {
         starts.indices.contains(visit) ? starts[visit] : nil
     }
 
+    /// Every start the clock may move to. The first row begins to play after the intro.
+    func rowStarts(after intro: Double) -> [Double] { [intro] + starts.dropFirst() }
+
     func visit(at seconds: Double) -> Int {
         var lower = 0, upper = starts.count
         while lower + 1 < upper {

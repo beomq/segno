@@ -20,14 +20,17 @@ final class Repertoire {
     private(set) var scores: [SavedScore] = []
     private(set) var backingLabels: [UUID: String] = [:]
     private(set) var importedPages: [MusicPage] = []
-    private var rows: [MusicPage] = []
+    private var rows: [MusicPage] = [] { didSet { closedRows = nil } }
+    @ObservationIgnored private var closedRows: [MusicPage]?
     private var paper: [PageGeometry]?
-    @ObservationIgnored private var packed: (size: CGSize, options: LayoutOptions, fitTallRows: Bool, pages: [MusicPage])?
+    @ObservationIgnored private var packed: (size: CGSize, options: LayoutOptions, fitTallRows: Bool, flows: Bool, pages: [MusicPage])?
     var display = ScoreDisplay()
     var useRows: Bool {
         if let backing, backing.active != nil { return !backing.usesLegacyTiming }
         return !display.fixed
     }
+    /// Set only when the player chose flowing paper and there are times to flow by.
+    var flowStarts: [Double]? { display.flow && useRows ? backing?.flowStarts : nil }
     private(set) var document: CGPDFDocument?
     /// Preserve the fixed-layout overlap of each existing arrangement.
     private var fixedOptions = TurnOptions(song: .horizon)
@@ -344,6 +347,14 @@ final class Repertoire {
         }
     }
 
+    private var flowingRows: [MusicPage] {
+        if let closedRows { return closedRows }
+        guard let document else { return rows }
+        let closed = PDFLayout.closedUp(rows, document: document)
+        closedRows = closed
+        return closed
+    }
+
     func layout(for size: CGSize) -> ReadingLayout {
         if useRows {
             let options = display.options
@@ -351,12 +362,15 @@ final class Repertoire {
             // A freshly opened PDF may have a title above a joined system.
             // Keep all its parts on screen even before a clock is connected.
             let fitTallRows = hasBacking || (!usingArrangement && selection?.rowSlices != nil)
-            if let packed, packed.options == options && packed.size == size && packed.fitTallRows == fitTallRows {
+            let flows = flowStarts != nil
+            if let packed, packed.options == options && packed.size == size && packed.fitTallRows == fitTallRows
+                && packed.flows == flows {
                 pages = packed.pages
             } else {
-                pages = ReadingLayout.responsive(song: selection?.arrangement, rows: rows, size: size,
-                                                 options: options, position: position, fitTallRows: fitTallRows).pages
-                packed = (size, options, fitTallRows, pages)
+                pages = flows ? ReadingLayout.flowing(song: selection?.arrangement, rows: flowingRows, size: size, options: options).pages
+                    : ReadingLayout.responsive(song: selection?.arrangement, rows: rows, size: size,
+                                               options: options, position: position, fitTallRows: fitTallRows).pages
+                packed = (size, options, fitTallRows, flows, pages)
             }
             if let backing, backing.active != nil {
                 return ReadingLayout(pages: pages, position: backing.page)
