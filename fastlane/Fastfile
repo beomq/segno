@@ -1,0 +1,70 @@
+# review.yaml이 이미 올린 빌드를 심사에 넣는다. 빌드와 업로드는 하지 않는다.
+# 승인돼도 스스로 공개되지 않는다. App Store Connect에서 직접 출시한다.
+
+APP_ID = "com.beomq.tabturn"
+NOTES_MAX = 500
+
+def input(name, shape)
+  value = ENV.fetch(name).strip
+  UI.user_error!("#{name}을 읽지 못했어요") unless value.match?(shape)
+  value
+end
+
+def note(name)
+  text = input(name, /\S/)
+  UI.user_error!("달라진 것은 #{NOTES_MAX}자까지 적을 수 있어요") if text.length > NOTES_MAX
+  text
+end
+
+platform :ios do
+  lane :submit do
+    name = input("VERSION", /\A\d+\.\d+\.\d+\z/)
+    number = input("BUILD", /\A[1-9]\d*\z/)
+    korean, english = note("NOTES_KO"), note("NOTES_EN")
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8")
+    )
+    app = Spaceship::ConnectAPI::App.find(APP_ID)
+    UI.user_error!("App Store Connect에 #{APP_ID} 앱이 없어요") unless app
+
+    # 방금 올린 빌드는 Apple이 처리하는 동안 심사에 넣을 수 없다.
+    processed = 60.times.any? do |turn|
+      sleep(45) if turn.positive?
+      Spaceship::ConnectAPI::Build
+        .all(app_id: app.id, version: name, build_number: number)
+        .first&.processed?
+    end
+    UI.user_error!("#{name}+#{number} 빌드가 TestFlight에 없어요") unless processed
+
+    # 스토어 글이 있는 언어에만 적는다. 없는 언어를 보내면 fastlane이 빈 소개를 만들고,
+    # 있는 언어를 빼면 Apple이 심사를 받지 않는다. 한국어가 아닌 곳에는 영어를 적는다.
+    # 첫 버전에는 적을 수 없어서 fastlane이 로그를 남기고 건너뛴다.
+    app.ensure_version!(name, platform: "IOS")
+    languages = app.get_edit_app_store_version.get_app_store_version_localizations.map(&:locale)
+    UI.user_error!("App Store Connect에 스토어 글이 없어요") if languages.empty?
+    texts = languages.to_h { |language| [language, language == "ko" ? korean : english] }
+
+    shared = {
+      app_identifier: APP_ID,
+      app_version: name,
+      build_number: number,
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      run_precheck_before_submit: false,
+      force: true
+    }
+    upload_to_app_store(
+      **shared, release_notes: texts, automatic_release: false, submit_for_review: false
+    )
+    # 직접 공개로 바뀐 것을 다시 읽고서만 넣는다.
+    edited = app.get_edit_app_store_version
+    unless edited&.version_string == name && edited.release_type == "MANUAL"
+      UI.user_error!("#{name}이 직접 공개로 바뀌지 않아서 심사에 넣지 않았어요")
+    end
+    upload_to_app_store(
+      **shared, skip_metadata: true, skip_app_version_update: true, submit_for_review: true
+    )
+  end
+end
