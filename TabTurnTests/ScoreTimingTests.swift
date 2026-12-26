@@ -384,6 +384,31 @@ final class ScoreTimingTests: XCTestCase {
         }
     }
 
+    func testFirstLineModeKeepsTheOnlyMarkOnAMultiLineLastScreen() throws {
+        let score = SavedScore(title: "Three lines", slices: (1...3).map { ScoreSlice(page: $0) })
+        var rows = RowTiming(score: score)
+        try rows.mark(visit: 1, at: 10, enteringLastScreen: true)
+        var track = BackingTrack(name: score.title, source: .score, rowTiming: rows, method: .screen)
+        let setup = TimingSetup(score: score, duration: 0)
+        try setup.choose(.firstLine, for: &track)
+
+        let data = try JSONEncoder().encode(ScoreTiming(track))
+        let saved = try JSONDecoder().decode(ScoreTiming.self, from: data)
+        let restored = try XCTUnwrap(saved.rows)
+        let shared = try RowTiming(marks: RowTiming.Marks(restored), score: score)
+        XCTAssertEqual(shared.time(for: 1), 10)
+        XCTAssertEqual(PlaybackTimeline(shared).time(for: 2), 20)
+    }
+
+    func testCompletedLastScreenStillRequiresAMeasuredTime() throws {
+        let score = SavedScore(title: "Empty", slices: (1...3).map { ScoreSlice(page: $0) })
+        let encoded = try JSONEncoder().encode(RowTiming(score: score))
+        var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        object["tailOnLastScreen"] = true
+        let damaged = try JSONSerialization.data(withJSONObject: object)
+        XCTAssertThrowsError(try JSONDecoder().decode(RowTiming.self, from: damaged))
+    }
+
     func testTurnBarUsesTheDisplayedRowsSpeedAndRealBoundaries() throws {
         let score = SavedScore(title: "Bar", slices: (1...7).map { ScoreSlice(page: $0) })
         var timing = RowTiming(score: score)
