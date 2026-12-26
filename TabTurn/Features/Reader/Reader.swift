@@ -378,7 +378,7 @@ struct Reader: View {
                         if savedDisplay == nil { controls } else { controls.hidden() }
                     }
                     if let session = book.backing, session.active != nil {
-                        BackingControls(session: session, pageCount: pages.count,
+                        BackingControls(session: session, pageCount: pages.count, paper: pages[0].tab?.sheet.paper,
                                         wide: session.active?.wide ?? ReadingLayout.isWide(size),
                                         showingTiming: $showingTiming,
                                         showPractice: { choosingBacking = true }, makeCopy: { showingCopy = true })
@@ -419,7 +419,7 @@ struct Reader: View {
                               canGoBack: layout.index > 0, canGoForward: layout.index + 1 < layout.pages.count,
                               turn: turn, showPanel: action)
         return Group {
-            if let session = book.backing, let clock = session.clock { TabSheetView(session: session, clock: clock, sheet: sheet) } else { sheet }
+            if let session = book.backing, session.isTab { TabSheetView(session: session, sheet: sheet) } else { sheet }
         }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {
@@ -560,12 +560,14 @@ struct Reader: View {
     // both put Practice at the bottom while following saved timing.
     private var showsTimingShortcut: Bool {
         guard let session = book.backing else { return true }
+        // The transport of a recording has no room for it once the bars are matched.
+        if session.isTab { return !session.scoreOnly }
         return !session.followingSaved || session.measuringFirstLine
     }
 
     private var backingButton: some View {
         Button { choosingBacking = true } label: {
-            ReaderTool.timing
+            (book.backing?.isTab == true ? ReaderTool.media : .timing)
                 .background {
                     if book.backing?.active == nil && sideToolbarEdge == nil {
                         RoundedRectangle(cornerRadius: 12).fill(Color.segnoFill.opacity(0.09))

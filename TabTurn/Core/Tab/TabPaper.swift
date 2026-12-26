@@ -7,7 +7,8 @@ import Foundation
 struct TabPaper: Sendable {
     /// One played beat or sung syllable: when it sounds within its bar (0..<1) and where it stands.
     struct Place: Equatable, Sendable { let visit: Int, from: Double, to: Double, row: Int, marks: [Mark] }
-    struct Mark: Equatable, Sendable { let text: String, center: CGPoint, size: CGFloat, isWord: Bool }
+    /// A tied note goes on sounding. Nothing is plucked there.
+    struct Mark: Equatable, Sendable { let text: String, center: CGPoint, size: CGFloat, isWord: Bool, isTied: Bool }
     struct Style: Equatable, Sendable {
         let gap: CGFloat, digit: CGFloat, word: CGFloat, margin: CGFloat, most: Int, room: CGFloat
         static func fitting(_ width: CGFloat) -> Style {
@@ -91,12 +92,12 @@ struct TabPaper: Sendable {
                 let length = bar.info.length
                 for (at, beat) in bar.beats {
                     let marks = beat.notes.map { note in
-                        Mark(text: Self.label(note), center: CGPoint(x: bar.x(at: at), y: line(note.string, in: row)), size: note.tied ? style.digit * 0.8 : style.digit, isWord: false)
+                        Mark(text: Self.label(note), center: CGPoint(x: bar.x(at: at), y: line(note.string, in: row)), size: note.tied ? style.digit * 0.8 : style.digit, isWord: false, isTied: note.tied)
                     }
                     places.append(.init(visit: bar.visit, from: at / length, to: min(1, (at + beat.length) / length), row: r, marks: marks))
                 }
                 for word in bar.words where word.starts {
-                    let mark = Mark(text: word.text, center: CGPoint(x: bar.x(at: word.at), y: row.staff - style.word * 1.05), size: row.word, isWord: true)
+                    let mark = Mark(text: word.text, center: CGPoint(x: bar.x(at: word.at), y: row.staff - style.word * 1.05), size: row.word, isWord: true, isTied: false)
                     places.append(.init(visit: bar.visit, from: word.at / length, to: min(1, word.end / length), row: r, marks: [mark]))
                 }
             }

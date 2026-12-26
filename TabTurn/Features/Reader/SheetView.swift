@@ -137,7 +137,7 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         init(_ view: SheetScrollView) { self.view = view }
         @MainActor @objc func beat(_ link: CADisplayLink) {
             guard let view else { link.invalidate(); return }
-            view.paper.updateMarks()
+            view.paper.updateMarks(at: link.timestamp)
         }
     }
 
@@ -220,6 +220,8 @@ private final class PaperView: UIView {
     var night = false
     private let marker = UIView()
     private let marks = TabMarks()
+    private var steady = SteadyClock()
+    private var lastFrame: CFTimeInterval?
 
     init(renderer: SheetRenderer) {
         self.renderer = renderer
@@ -238,10 +240,19 @@ private final class PaperView: UIView {
         addSubview(marks)
     }
 
-    func updateMarks() {
-        guard let page = sheet?.page, let tab = page.tab, let reading = sheet?.reading else { marks.clear(); return }
+    func updateMarks(at time: CFTimeInterval = CACurrentMediaTime()) {
+        guard let page = sheet?.page, let tab = page.tab, let reading = sheet?.reading else { marks.clear(); lastFrame = nil; return }
         marks.frame = bounds
-        let place = reading.clock.place(at: reading.rest ?? reading.session.liveSeconds)
+        if let rest = reading.rest {
+            steady.rest(at: rest)
+            lastFrame = nil
+        } else {
+            steady.advance(to: reading.session.liveSeconds, after: max(0, time - (lastFrame ?? time)), rate: reading.session.rate)
+            lastFrame = time
+        }
+        // A recording may start before the music does.
+        guard steady.time >= reading.clock.starts[0] else { marks.clear(); return }
+        let place = reading.clock.place(at: steady.time)
         marks.show(tab, fraction: page.widthFraction, visit: place.visit, part: place.part, night: night)
     }
 

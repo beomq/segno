@@ -180,6 +180,60 @@ final class TabReaderTests: XCTestCase {
         XCTAssertEqual(session.page, 4, "Until the clock reaches another one")
     }
 
+    @MainActor func testARecordingFollowsTheTabFromOneTap() async throws {
+        let score = try await imported(TestTabs.bass51, as: "along.gp5")
+        let file = TabClock(try TabFile.read(TestTabs.bass51))
+        let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+        try TestTabs.silence(seconds: 40).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = BackingSession(score: score, clock: file)
+        defer { session.disconnect() }
+        session.restoreScoreTiming()
+        session.configure(entries: Array(0..<6), retained: Array(repeating: 0, count: 6), responsive: true)
+        try await session.addAudio(audio)
+        session.configure(entries: Array(0..<6), retained: Array(repeating: 0, count: 6), responsive: true)
+        session.update(time: 0, length: 40, running: false)
+        XCTAssertNil(session.clock, "Nothing lights up before the first tap")
+        XCTAssertNil(session.highlightedVisit)
+        XCTAssertFalse(session.followingSaved)
+        XCTAssertEqual(session.nextBar(lines: [0, 3]), 0)
+
+        session.update(time: 9, length: 40, running: false)
+        session.mark(bar: 1)
+        XCTAssertTrue(session.followingSaved)
+        XCTAssertEqual(try XCTUnwrap(session.clock).starts[1], 9, accuracy: 1e-9)
+        XCTAssertEqual(session.page, 1)
+        XCTAssertEqual(session.nextBar(lines: [0, 3]), 3)
+        session.update(time: 9 + file.starts[2] + 0.01, length: 40, running: false)
+        XCTAssertEqual(session.page, 3, "The page turns by the tempo of the file")
+
+        // The recording breathes: the next line begins half a second later than the file says.
+        let late = 9 + file.starts[3] - file.starts[1] + 0.5
+        session.update(time: late, length: 40, running: false)
+        session.mark(bar: 3)
+        XCTAssertEqual(session.active?.bars, [1: 9, 3: late])
+        XCTAssertEqual(try XCTUnwrap(session.clock).starts[4], late + file.starts[4] - file.starts[3], accuracy: 1e-9)
+        // A mark that contradicts others replaces them.
+        session.update(time: 5, length: 40, running: false)
+        session.mark(bar: 3)
+        XCTAssertEqual(session.active?.bars, [3: 5])
+
+        let again = BackingSession(score: score, clock: file)
+        XCTAssertEqual(again.tracks.first?.bars, [3: 5])
+        XCTAssertNil(again.tracks.first?.rowTiming, "Times worked out from the file are not stored")
+        XCTAssertNil(again.scoreTiming)
+
+        session.update(time: 5 + 0.5, length: 40, running: false)
+        session.stopReference()
+        XCTAssertTrue(session.scoreOnly)
+        XCTAssertEqual(session.seconds, file.starts[3], accuracy: 1e-9, "Without the recording one goes on at the same bar")
+        try session.selectForPlayback(try XCTUnwrap(session.tracks.first))
+        XCTAssertEqual(session.seconds, 5, accuracy: 1e-9)
+        session.clearBars()
+        XCTAssertNil(session.clock)
+        XCTAssertNil(session.tracks.first?.bars)
+    }
+
     @MainActor func testAnotherPartKeepsThePlaceAndItsChoiceIsSaved() async throws {
         let score = try await imported(TestTabs.song, as: "song.gp")
         XCTAssertEqual(score.tab, TabPart(track: 0, words: 1))
@@ -242,6 +296,8 @@ final class TabReaderTests: XCTestCase {
         }
         XCTAssertEqual(page.marks(visit: 0, part: 0.2).map(\.text), ["강"], "While the bass rests the syllable shows the place")
         XCTAssertEqual(page.marks(visit: 2, part: 0.51).map(\.text), ["5", "앉"])
+        let tie = try paper(TestTabs.bass51, width: 390).1.places.filter { $0.visit == 1 }.flatMap(\.marks).filter { !$0.isWord }.suffix(2)
+        XCTAssertEqual(tie.map(\.isTied), [false, true], "A tie sounds on and is not plucked again")
         XCTAssertFalse(view.isRunning, "A paused tab costs no frames")
         session.togglePlay()
         show()
@@ -277,12 +333,15 @@ final class TabReaderTests: XCTestCase {
     }
 
     @MainActor func testAFileThatCannotBeReadLeavesNothingBehind() async throws {
-        let before = try FileManager.default.contentsOfDirectory(atPath: SavedScore(title: "x", slices: []).url.deletingLastPathComponent().deletingLastPathComponent().path).count
+        let library = SavedScore(title: "x", slices: []).url.deletingLastPathComponent().deletingLastPathComponent()
+        // A new device has no library folder yet.
+        func stored() -> Int { FileManager.default.subpaths(atPath: library.path)?.count ?? 0 }
+        let before = stored()
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).gp")
         try Data("PK broken".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
         do { _ = try await ScoreLibrary.shared.importTab(from: url); XCTFail("read") }
         catch { XCTAssertEqual(error.localizedDescription, "이 기타 프로 파일은 손상되었거나 읽을 수 없습니다.") }
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: SavedScore(title: "x", slices: []).url.deletingLastPathComponent().deletingLastPathComponent().path).count, before)
+        XCTAssertEqual(stored(), before)
     }
 }

@@ -197,7 +197,7 @@ struct BackingPicker: View {
                         Text(saved ? localized("Use score only") : localized("Mark turns without audio"))
                             .minimumScaleFactor(0.82)
                         Spacer(minLength: 6)
-                        if saved, let track = session.savedScoreTrack {
+                        if saved, !session.isTab, let track = session.savedScoreTrack {
                             Text(track.recordingMethod.title).font(.subheadline)
                                 .lineLimit(1).minimumScaleFactor(0.8)
                         }
@@ -209,7 +209,7 @@ struct BackingPicker: View {
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                 .listRowBackground(Color.clear)
             }
-            if saved && !stale {
+            if saved && !stale && !session.isTab {
                 Button(localized("Resume marking"), systemImage: "pencil.line") {
                     do {
                         if session.active == nil { try session.useScoreClock() }
@@ -218,20 +218,22 @@ struct BackingPicker: View {
                     } catch { fail(localized("Can’t change timing"), error) }
                 }.accessibilityIdentifier("resumeMarking")
             }
-            if saved || stale || session.timingLoadFailed || session.active != nil {
+            if !session.isTab, saved || stale || session.timingLoadFailed || session.active != nil {
                 Button(localized("Create a practice copy"), systemImage: "doc.on.doc") {
                     previousTake = nil
                     path.append(.copy)
                 }.accessibilityIdentifier("practiceCopy")
             }
-            if session.scoreOnly {
+            if session.scoreOnly, !session.isTab {
                 Button(localized("Hide page turn controls"), systemImage: "eye.slash") {
                     session.disconnect()
                     dismiss()
                 }.accessibilityIdentifier("disconnect")
             }
         } footer: {
-            if saved && !stale {
+            if session.isTab {
+                Text(localized("Segno follows the beats in the file. To play with a recording, choose audio or a video below and tap once on a first beat."))
+            } else if saved && !stale {
                 Text(localized("Next time, open the score and tap Play to follow your marks. Make a copy to practice at a slower pace."))
             } else if !stale && !session.timingLoadFailed {
                 Text(localized("You can mark turns without video or audio. The timing is saved with this score."))
@@ -252,7 +254,7 @@ struct BackingPicker: View {
                         .accessibilityIdentifier("allBackings")
                 }
             } header: { Text(localized("Saved backing tracks")) } footer: {
-                Text(localized("Choosing another track won’t change the score’s page turns."))
+                Text(session.isTab ? localized("Each recording keeps its own matched bars.") : localized("Choosing another track won’t change the score’s page turns."))
             }
         }
     }

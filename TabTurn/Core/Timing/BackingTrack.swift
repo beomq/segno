@@ -34,6 +34,8 @@ struct BackingTrack: Codable, Identifiable, Equatable {
     var prefersLegacyTiming: Bool?
     var mediaDuration: Double?
     var method: RecordingMethod?
+    /// For a tab: the seconds of this recording at which bars begin, counted as they are played.
+    var bars: [Int: Double]?
     var recordingMethod: RecordingMethod {
         if usesLegacyTiming { return .screen }
         return method ?? (rowTiming?.guide?.firstEnd != nil ? .firstLine : .screen)

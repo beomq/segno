@@ -77,7 +77,9 @@ enum ReaderTool: CaseIterable, View {
         }
     }
 
-    var body: some View {
+    var body: some View { captioned(caption) }
+
+    func captioned(_ caption: String) -> some View {
         VStack(spacing: 2) {
             Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(height: 21)
             Text(verbatim: caption)

@@ -325,30 +325,33 @@ final class ScorePracticeTests: XCTestCase {
         let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).gp")
         try TestTabs.song.write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "1"]
         app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
         app.launch()
         let play = app.buttons["playBacking"], loop = app.buttons["loopBars"], paper = app.descendants(matching: .any)["paper"]
         XCTAssertTrue(play.waitForExistence(timeout: 14))
         XCTAssertFalse(app.buttons["backing"].exists)
-        XCTAssertFalse(app.buttons["practiceMedia"].exists)
         XCTAssertFalse(app.buttons["backingOptions"].exists)
         XCTAssertEqual(paper.value as? String, "현재 1마디")
         shot("tab-open")
 
+        // The ends of the loop are set at rest. Then every bar in it comes round again until it is seen.
+        loop.tap()
+        XCTAssertEqual(loop.label, "이 마디까지 반복")
+        app.buttons["next"].tap()
+        let end = try XCTUnwrap((paper.value as? String)?.filter(\.isNumber))
+        XCTAssertNotEqual(end, "1")
+        loop.tap()
+        XCTAssertEqual(loop.label, "반복 해제")
+        XCTAssertEqual(loop.value as? String, "1–\(end)")
+        XCTAssertEqual(paper.value as? String, "현재 1마디")
         app.buttons["mediaRate"].tap()
         app.buttons["2배"].tap()
         play.tap()
-        wait(for: [expectation(for: NSPredicate(format: "value == '현재 3마디'"), evaluatedWith: paper)], timeout: 15)
-        loop.tap()
-        shot("tab-playing")
-        XCTAssertEqual(loop.label, "이 마디까지 반복")
-        wait(for: [expectation(for: NSPredicate(format: "value == '현재 4마디'"), evaluatedWith: paper)], timeout: 10)
-        loop.tap()
-        XCTAssertEqual(loop.label, "반복 해제")
-        for bar in ["3", "4", "3"] {
-            wait(for: [expectation(for: NSPredicate(format: "value == '현재 \(bar)마디'"), evaluatedWith: paper)], timeout: 10)
+        for bar in ["2", end, "1"] {
+            wait(for: [expectation(for: NSPredicate(format: "value == '현재 \(bar)마디'"), evaluatedWith: paper)], timeout: 40)
         }
+        shot("tab-playing")
         play.tap()
         loop.tap()
         XCTAssertEqual(loop.label, "이 마디부터 반복")
@@ -363,6 +366,56 @@ final class ScorePracticeTests: XCTestCase {
         app.buttons["cancelLayout"].tap()
         app.buttons["layout"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '노래'")).firstMatch.waitForExistence(timeout: 4), "Cancel gives the words back")
+    }
+
+    func testOneTapMatchesARecordingToATab() throws {
+        continueAfterFailure = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tab = folder.appending(path: "song.gp"), audio = folder.appending(path: "Practice.wav")
+        try TestTabs.song.write(to: tab)
+        try TestTabs.silence(seconds: 60).write(to: audio)
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = tab.path
+        app.launchEnvironment["TABTURN_TEST_AUDIO"] = audio.path
+        app.launch()
+        let play = app.buttons["playBacking"], match = app.buttons["matchBar"], paper = app.descendants(matching: .any)["paper"]
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 14))
+        app.buttons["practiceMedia"].tap()
+        let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 5))
+        shot("match-picker")
+        track.tap()
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        XCTAssertEqual(match.label, "1마디 시작")
+        XCTAssertNil((paper.value as? String).flatMap { $0.isEmpty ? nil : $0 }, "No bar is shown before the first tap")
+        play.tap()
+        wait(for: [expectation(for: NSPredicate(format: "NOT label BEGINSWITH '0:00'"), evaluatedWith: app.staticTexts["mediaTime"])], timeout: 8)
+        shot("match-waiting")
+        match.tap()
+        XCTAssertNotEqual(match.label, "1마디 시작", "The next line is offered")
+        wait(for: [expectation(for: NSPredicate(format: "value BEGINSWITH '현재' AND value != '현재 1마디'"), evaluatedWith: paper)], timeout: 25)
+        shot("match-playing")
+        play.tap()
+        app.buttons["chooseBar"].tap()
+        let wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 4))
+        wheel.adjust(toPickerWheelValue: "10마디")
+        shot("match-choosing")
+        XCTAssertEqual(app.buttons["matchChosen"].label, "10마디 시작")
+        app.buttons["matchChosen"].tap()
+        XCTAssertTrue(wheel.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(paper.value as? String, "현재 10마디")
+        app.buttons["chooseBar"].tap()
+        XCTAssertTrue(app.buttons["clearBars"].waitForExistence(timeout: 4))
+        app.buttons["clearBars"].tap()
+        XCTAssertEqual(match.label, "1마디 시작")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 5), "The tab goes on alone")
+        XCTAssertFalse(match.exists)
     }
 
     private func checkLocalizedPractice(_ language: String, page: String, heading: String) throws {

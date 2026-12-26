@@ -104,6 +104,15 @@ enum TestTabs {
 
     private static func data(_ text: String) -> Data { Data(base64Encoded: text, options: .ignoreUnknownCharacters)! }
 
+    /// A recording of nothing, to play along with.
+    static func silence(seconds: Int) -> Data {
+        let frames = 8_000 * seconds
+        func little(_ value: Int, _ count: Int) -> Data { Data((0..<count).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }) }
+        let parts: [Data] = [Data("RIFF".utf8), little(36 + frames, 4), Data("WAVEfmt ".utf8), little(16, 4), little(1, 2), little(1, 2),
+                             little(8_000, 4), little(8_000, 4), little(1, 2), little(8, 2), Data("data".utf8), little(frames, 4), Data(repeating: 128, count: frames)]
+        return parts.reduce(Data(), +)
+    }
+
     /// A version 7 archive without compression, around the given score.
     static func archive(_ score: String, claiming size: UInt32? = nil) -> Data {
         let name = Data("Content/score.gpif".utf8), body = Data(score.utf8), size = size ?? UInt32(body.count)

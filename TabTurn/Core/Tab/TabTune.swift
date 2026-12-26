@@ -111,7 +111,8 @@ struct TabTune: Codable, Equatable, Sendable {
             }
             bar += 1
         }
-        return played
+        // Endings that no pass ever reaches leave nothing. Then the bars are played as they stand.
+        return played.isEmpty ? bars.indices.map { .init(bar: $0, pass: 1) } : played
     }
 }
 
@@ -144,6 +145,28 @@ struct TabClock: Equatable {
             starts.append(end + seconds)
         }
     }
+
+    /// The same bars on a recording, given the seconds at which some of them were heard to begin.
+    /// Between two marks the beats stretch evenly. Beyond them the tempo of the file goes on, or the pace
+    /// the marks show once they lie far enough apart for a late tap not to matter.
+    func fitted(to marks: [Int: Double]) -> TabClock? {
+        let marks = marks.filter { $0.key >= 0 && $0.key < starts.count - 1 }.sorted { $0.key < $1.key }
+        guard let first = marks.first, let last = marks.last else { return nil }
+        let span = starts[last.key] - starts[first.key], pace = span >= Self.telling ? (last.value - first.value) / span : 1
+        var result = self, next = 0
+        for index in starts.indices {
+            while next < marks.count, marks[next].key <= index { next += 1 }
+            if next == 0 || next == marks.count {
+                let near = next == 0 ? first : last
+                result.starts[index] = near.value + (starts[index] - starts[near.key]) * pace
+            } else {
+                let a = marks[next - 1], b = marks[next]
+                result.starts[index] = a.value + (starts[index] - starts[a.key]) / (starts[b.key] - starts[a.key]) * (b.value - a.value)
+            }
+        }
+        return result
+    }
+    private static let telling = 30.0
 
     /// The bar that sounds at a moment, and how much of its beats has passed (0..<1).
     func place(at seconds: Double) -> (visit: Int, part: Double) {

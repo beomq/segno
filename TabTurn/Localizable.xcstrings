@@ -1405,6 +1405,42 @@
         }
       }
     },
+    "Bar %1$@ starts": {
+      "comment": "BackingControls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar %1$@ starts"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@마디 시작"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@小節 開始"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza el %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Começa o %1$@"
+          }
+        }
+      }
+    },
     "Bars %1$@": {
       "comment": "Pages",
       "extractionState": "manual",
@@ -2629,6 +2665,42 @@
         }
       }
     },
+    "Choose the bar": {
+      "comment": "BackingControls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the bar"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마디 고르기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小節を選ぶ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir el compás"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher o compasso"
+          }
+        }
+      }
+    },
     "Choose the main score": {
       "comment": "Reader",
       "extractionState": "manual",
@@ -2877,6 +2949,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apagar todas as marcas desta partitura?"
+          }
+        }
+      }
+    },
+    "Clear matched bars": {
+      "comment": "BackingControls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear matched bars"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "맞춘 자리 지우기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合わせた箇所を消去"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar los puntos ajustados"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar os pontos ajustados"
           }
         }
       }
@@ -5145,6 +5253,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Por linha"
+          }
+        }
+      }
+    },
+    "Each recording keeps its own matched bars.": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each recording keeps its own matched bars."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "맞춘 자리는 반주마다 따로 저장합니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合わせた箇所は音源ごとに保存されます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada grabación guarda sus propios puntos ajustados."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada gravação guarda seus próprios pontos ajustados."
           }
         }
       }
@@ -9361,6 +9505,42 @@
         }
       }
     },
+    "Matched at %1$@": {
+      "comment": "BackingSession",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matched at %1$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "맞춘 자리 %1$@곳"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合わせた箇所 %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntos ajustados · %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pontos ajustados · %1$@"
+          }
+        }
+      }
+    },
     "Media": {
       "comment": "ReaderTool",
       "extractionState": "manual",
@@ -10257,6 +10437,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desativado"
+          }
+        }
+      }
+    },
+    "One tap on a first beat, and the file’s tempo carries on.": {
+      "comment": "PlaybackPosition",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap on a first beat, and the file’s tempo carries on."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재생하고 첫 박에 한 번 누르면 끝까지 따라갑니다"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生して1拍目に一度タップすると、最後までついていきます"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce y toca una vez en el primer tiempo para seguir hasta el final"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduza e toque uma vez no primeiro tempo para seguir até o fim"
           }
         }
       }
@@ -13969,6 +14185,42 @@
         }
       }
     },
+    "Segno follows the beats in the file. To play with a recording, choose audio or a video below and tap once on a first beat.": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segno follows the beats in the file. To play with a recording, choose audio or a video below and tap once on a first beat."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일에 적힌 박자를 따라갑니다. 원곡과 함께 치려면 아래에서 음원이나 영상을 고르고, 첫 박에 한 번 누르세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの拍に合わせて進みます。音源と一緒に弾くには、下から音声か動画を選び、1拍目に一度タップしてください。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segno sigue los tiempos del archivo. Para tocar con una grabación, elige abajo un audio o un video y toca una vez en el primer tiempo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Segno segue os tempos do arquivo. Para tocar com uma gravação, escolha abaixo um áudio ou vídeo e toque uma vez no primeiro tempo."
+          }
+        }
+      }
+    },
     "Segno leaves both the original PDF and the app’s copy unchanged. Line breaks, playing order and turn times are stored separately.": {
       "comment": "RightsNotice",
       "extractionState": "manual",
@@ -15697,6 +15949,42 @@
         }
       }
     },
+    "Tap on its first beat. The tempo in the file carries on from there.": {
+      "comment": "BackingControls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap on its first beat. The tempo in the file carries on from there."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 마디의 첫 박에 누르세요. 그다음은 파일의 빠르기로 이어집니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その小節の1拍目でタップしてください。その先はファイルのテンポで進みます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca en su primer tiempo. A partir de ahí sigue el tempo del archivo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque no primeiro tempo dele. Dali em diante segue o andamento do arquivo."
+          }
+        }
+      }
+    },
     "Tap once as line 2 begins": {
       "comment": "BackingSession",
       "extractionState": "manual",
@@ -15729,6 +16017,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toque no início da linha 2"
+          }
+        }
+      }
+    },
+    "Tap once as the bar begins": {
+      "comment": "BackingSession",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap once as the bar begins"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마디가 시작될 때 한 번 누르세요"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小節が始まるときに一度タップ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una vez cuando empiece el compás"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque uma vez quando o compasso começar"
           }
         }
       }

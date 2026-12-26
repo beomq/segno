@@ -52,6 +52,46 @@ final class TabFileTests: XCTestCase {
         XCTAssertLessThan(clock.place(at: 9999).part, 1)
     }
 
+    func testOneTapCarriesTheTempoOfTheFileAndMoreTapsCorrectIt() throws {
+        var tune = TabTune()
+        tune.bars = Array(repeating: .init(), count: 40)
+        tune.tempos = [.init(bar: 0, place: 0, value: 120), .init(bar: 30, place: 0.5, value: 60)]
+        let file = TabClock(tune)
+        XCTAssertNil(file.fitted(to: [:]))
+        XCTAssertNil(file.fitted(to: [40: 3]), "The end is no bar")
+
+        let one = try XCTUnwrap(file.fitted(to: [15: 42.5]))
+        for bar in 0...40 { XCTAssertEqual(one.starts[bar], file.starts[bar] + 12.5, accuracy: 1e-9) }
+        XCTAssertEqual(one.place(at: one.starts[30] + 1).part, 0.5, accuracy: 1e-9, "The tempo change inside a bar comes along")
+
+        let early = try XCTUnwrap(file.fitted(to: [15: 3]))
+        XCTAssertEqual(early.starts[0], -27, accuracy: 1e-9)
+        XCTAssertEqual(early.place(at: 0).visit, 13, "A recording may begin in the middle of the piece")
+
+        // Two lines apart a tap that is a little late must not bend the rest of the song.
+        let near = try XCTUnwrap(file.fitted(to: [0: 10, 4: 18.4]))
+        XCTAssertEqual(near.starts[2], 14.2, accuracy: 1e-9)
+        XCTAssertEqual(near.starts[24], 18.4 + 40, accuracy: 1e-9)
+        let far = try XCTUnwrap(file.fitted(to: [0: 10, 20: 52]))
+        XCTAssertEqual(far.starts[10], 31, accuracy: 1e-9)
+        XCTAssertEqual(far.starts[24], 52 + 8 * 1.05, accuracy: 1e-9, "Far apart they show the pace of the recording")
+    }
+
+    func testMediaTimeIsDrawnInWithoutSteppingBack() {
+        var clock = SteadyClock()
+        clock.rest(at: 5)
+        var last = 5.0
+        for frame in 1...120 {
+            let true_ = 5 + Double(frame) / 60
+            clock.advance(to: true_ + (frame % 7 < 3 ? -0.08 : 0.05), after: 1.0 / 60, rate: 1)
+            XCTAssertGreaterThan(clock.time, last)
+            XCTAssertEqual(clock.time, true_, accuracy: 0.1)
+            last = clock.time
+        }
+        clock.advance(to: 2, after: 1.0 / 60, rate: 1)
+        XCTAssertEqual(clock.time, 2, "A seek is followed at once")
+    }
+
     func testRepeatsAndEndingsPlayOutAndBrokenOnesEnd() {
         func visits(_ marks: [(start: Bool, times: Int, endings: Set<Int>)]) -> [Int] {
             var tune = TabTune()
@@ -62,6 +102,7 @@ final class TabFileTests: XCTestCase {
         XCTAssertEqual(visits([(true, 0, []), (false, 3, [1, 2]), (false, 0, [3]), (false, 0, [])]), [0, 1, 0, 1, 0, 2, 3])
         XCTAssertEqual(visits([(false, 2, []), (false, 2, [])]), [0, 0, 1, 1], "A repeat without a start goes back to the last end")
         XCTAssertEqual(visits([(true, 0, []), (false, 0, [])]), [0, 1])
+        XCTAssertEqual(visits([(false, 0, [2]), (false, 0, [3])]), [0, 1], "Endings nobody reaches are played as they stand")
         XCTAssertLessThanOrEqual(visits(Array(repeating: (true, 32, []), count: 4096)).count, 4096)
     }
 
