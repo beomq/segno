@@ -3,12 +3,22 @@ import SwiftUI
 @testable import TabTurn
 
 extension Song {
+    /// Purchased scores stay out of the repository, so tests that need them skip without the files.
     var fixtureURL: URL {
-        let file = self == .start ? "시작 [tab].pdf" : "TalkFile_수평선 베이스.pdf"
-        return URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: file)
+        get throws {
+            let file = self == .start ? "시작 [tab].pdf" : "TalkFile_수평선 베이스.pdf"
+            let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: file)
+            guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("구매한 악보 \(file)가 없습니다.") }
+            return url
+        }
     }
 
-    var document: CGPDFDocument? { CGPDFDocument(fixtureURL as CFURL) }
+    var document: CGPDFDocument {
+        get throws {
+            let url = try fixtureURL
+            return try XCTUnwrap(CGPDFDocument(url as CFURL))
+        }
+    }
 }
 
 final class ScoreTests: XCTestCase {

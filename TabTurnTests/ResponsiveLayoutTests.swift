@@ -224,7 +224,7 @@ final class ResponsiveLayoutTests: XCTestCase {
     }
 
     @MainActor func testRepeatedLinesShareBitmapsAndMatchLegacyCropAndBeamCuts() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try Song.horizon.document
         var draws = 0
         let renderer = SheetRenderer { context, page in
             draws += 1
