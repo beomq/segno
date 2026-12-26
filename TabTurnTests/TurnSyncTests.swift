@@ -42,8 +42,8 @@ final class TurnSyncTests: XCTestCase {
         XCTAssertFalse(book.sync.busy, "Sync must quiesce without requiring a new clock sample")
     }
 
-    private func score(_ url: URL = Song.horizon.fixtureURL) async throws -> SavedScore {
-        let result = try await library.importPDF(from: url)
+    private func score(_ url: URL? = nil) async throws -> SavedScore {
+        let result = try await library.importPDF(from: url ?? scorePDF())
         removeAfterTest(result)
         return result
     }
@@ -426,7 +426,7 @@ final class TurnSyncTests: XCTestCase {
     func testDifferentFilesWithSameTitleAndAmbiguousImportsNeverReceiveTheWrongTake() async throws {
         let first = try await score()
         let duplicate = try await score()
-        let other = try await score(Song.start.fixtureURL)
+        let other = try await score(independentPDF())
         let renamed = try await library.rename(other.id, to: first.title)
         let key = try await library.turnKey(for: first)
         let wrongKey = try await library.turnKey(for: renamed)

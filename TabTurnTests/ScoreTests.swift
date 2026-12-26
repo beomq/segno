@@ -16,10 +16,8 @@ final class ScoreTests: XCTestCase {
         let key = "importRowLimit"
         let defaults = UserDefaults.standard
         let original = defaults.object(forKey: key)
-        let song = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(song) }
-        let fresh = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(fresh) }
+        let song = try await arrangedScore(.start)
+        let fresh = try await arrangedScore(.start)
         defer {
             defaults.set(original, forKey: key)
             defaults.removeObject(forKey: "display.\(fresh.id)")
@@ -36,10 +34,8 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testSwitchingScoresRestoresSecondPassAndNeverStartsAClock() async throws {
-        let a = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(a) }
-        let b = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(b) }
+        let a = try await arrangedScore(.horizon)
+        let b = try await arrangedScore(.start, pdf: TestScorePDF.other)
         let book = Repertoire()
         book.open(a)
         book.position = 11
@@ -54,8 +50,7 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testManualTurnsIncludePreviousLastLineWithoutMovingTheEntryPoint() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         let wide = CGSize(width: 900, height: 390)
@@ -68,8 +63,7 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testResponsiveRotationAndKeyboardPreserveSecondVisitWithoutATimer() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         XCTAssertTrue(book.useRows)
@@ -98,8 +92,7 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testChangingDisplayDoesNotRewriteOriginalOrLegacyCues() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.start)
         let store = BackingStore(score: score)
         var track = BackingTrack(name: "저장된 넘김", source: .youtube("M7lc1UVf-VE"))
         track.cues = [6, 12, 18]
@@ -221,8 +214,7 @@ final class ScoreTests: XCTestCase {
         window.rootViewController = container
         window.isHidden = false
         defer { window.isHidden = true }
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         let host = UIHostingController(rootView: Reader(book: book))

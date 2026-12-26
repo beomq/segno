@@ -830,7 +830,7 @@ final class LibraryTests: XCTestCase {
 
     func testRowBoundariesAndRepeatLeaveLegacyCardsAndSourceIntact() async throws {
         let library = ScoreLibrary()
-        let original = try await importOwned(using: library)
+        let original = try await arrangedScore(.start)
         let copy = try await library.importPDF(from: original.url, copyOf: original)
         addTeardownBlock { try await library.remove(copy) }
         let draft = ArrangementDraft(copy)
@@ -873,7 +873,7 @@ final class LibraryTests: XCTestCase {
 
     func testTrimmedStackKeepsBothPagesAfterDuplicateDragAndReopen() async throws {
         let library = ScoreLibrary()
-        let imported = try await importOwned(using: library)
+        let imported = try await arrangedScore(.start)
         let copy = try await library.importPDF(from: imported.url, copyOf: imported)
         addTeardownBlock { try await library.remove(copy) }
         XCTAssertNil(copy.arrangement)
@@ -1047,10 +1047,8 @@ final class LibraryTests: XCTestCase {
         let pageCount: Int
     }
 
-    private var bundledPDF: URL { Song.start.fixtureURL }
-
-    private func importOwned(using library: ScoreLibrary) async throws -> SavedScore {
-        let score = try await library.importPDF(from: bundledPDF)
+    private func importOwned(using library: ScoreLibrary, from source: URL? = nil) async throws -> SavedScore {
+        let score = try await library.importPDF(from: source ?? scorePDF())
         addTeardownBlock {
             if FileManager.default.fileExists(atPath: score.url.path) {
                 try await library.remove(score)
@@ -1078,11 +1076,11 @@ final class LibraryTests: XCTestCase {
     }
 
     func testEditedTurnsPersistAcrossLibraryInstancesWithoutReplacingPDFOrSource() async throws {
-        let source = bundledPDF
+        let source = try scorePDF()
         let sourceBytes = try Data(contentsOf: source)
         let pageCount = try XCTUnwrap(CGPDFDocument(source as CFURL)).numberOfPages
         let library = ScoreLibrary()
-        let imported = try await importOwned(using: library)
+        let imported = try await importOwned(using: library, from: source)
         XCTAssertEqual(imported.slices.map(\.page), Array(1...pageCount))
         XCTAssertTrue(imported.slices.allSatisfy { $0.top == 0 && $0.bottom == 1 })
         XCTAssertEqual(Set(imported.slices.map(\.id)).count, pageCount)
@@ -1123,8 +1121,9 @@ final class LibraryTests: XCTestCase {
     }
 
     func testRecordingTurnsWritesOnlyScoreTimingAndReopensWithoutChangingEitherPDF() async throws {
+        let bundledPDF = try scorePDF()
         let source = try Data(contentsOf: bundledPDF)
-        let score = try await importOwned(using: ScoreLibrary())
+        let score = try await importOwned(using: ScoreLibrary(), from: bundledPDF)
         let metadata = score.url.deletingLastPathComponent().appending(path: "score.json")
         let originalMetadata = try Data(contentsOf: metadata)
         let track = BackingTrack(name: "연습", source: .youtube("M7lc1UVf-VE"))
@@ -1150,10 +1149,11 @@ final class LibraryTests: XCTestCase {
     }
 
     func testEachImportOwnsItsCopyAndRemovalPreservesOtherCopyAndBundledSource() async throws {
+        let bundledPDF = try scorePDF()
         let original = try Data(contentsOf: bundledPDF)
         let library = ScoreLibrary()
-        let first = try await importOwned(using: library)
-        let second = try await importOwned(using: library)
+        let first = try await importOwned(using: library, from: bundledPDF)
+        let second = try await importOwned(using: library, from: bundledPDF)
         XCTAssertNotEqual(first.id, second.id)
         XCTAssertNotEqual(first.url, second.url)
 
@@ -1173,6 +1173,7 @@ final class LibraryTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+        let bundledPDF = try scorePDF()
         let bundled = try Data(contentsOf: bundledPDF)
         let cases = [
             Data("PDF가 아닌 파일".utf8),

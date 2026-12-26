@@ -5,9 +5,8 @@ import UIKit
 @MainActor
 final class ScoreTimingTests: XCTestCase {
     private func importScore() async throws -> SavedScore {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
+        let score = try await arrangedScore(.horizon)
         addTeardownBlock {
-            try await ScoreLibrary.shared.remove(score)
             await BackingSession.forgetLastTrack(for: score.id)
         }
         return score
@@ -263,7 +262,11 @@ final class ScoreTimingTests: XCTestCase {
     }
 
     func testOpeningSamePDFOnAnotherDeviceNeedsNoLinkAndPreservesItsDisplaySize() async throws {
-        let (iphone, ipad) = (try await importScore(), try await importScore())
+        let source = try scorePDF()
+        let iphone = try await ScoreLibrary.shared.importPDF(from: source)
+        addTeardownBlock { try await ScoreLibrary.shared.remove(iphone) }
+        let ipad = try await ScoreLibrary.shared.importPDF(from: source)
+        addTeardownBlock { try await ScoreLibrary.shared.remove(ipad) }
         let phone = BackingSession(score: iphone)
         defer { phone.disconnect() }
         try phone.useScoreClock(method: .line)

@@ -5,7 +5,7 @@ import UIKit
 
 final class RenderingTests: XCTestCase {
     @MainActor func testCurrentLineMarkerUsesActualGeometryAndKeepsZoomWhenOnlyTheLineChanges() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         let size = CGSize(width: 420, height: 520)
         let pages = ReadingLayout.responsive(song: .horizon, rows: [], size: size,
                                              options: LayoutOptions(percent: 80, rowLimit: 3, overlap: 1),
@@ -43,7 +43,7 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor func testFirstAndLastPageUseIdenticalMusicScaleAndTopInset() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         let size = CGSize(width: 812, height: 310)
         let manual = ReadingLayout(song: .horizon, size: size, position: 0, overlap: 1)
         let automatic = TurnPlan(map: BeatMap(song: .horizon), size: size, options: TurnOptions(song: .horizon))
@@ -70,7 +70,7 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor func testRepeatedRegionRendersOnceAndChangedCropRendersAgain() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         var draws = 0
         let renderer = SheetRenderer { context, page in
             draws += 1
@@ -97,7 +97,7 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor func testRepeatedStaffGeometryReusesBitmapAcrossPositions() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         var draws = 0
         let renderer = SheetRenderer { context, page in
             draws += 1
@@ -114,7 +114,7 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor func testCacheEvictsLeastRecentlyUsedRegionsWithinHardByteBudget() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         var draws = 0
         let renderer = SheetRenderer { context, page in
             draws += 1
@@ -141,8 +141,8 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor func testMemoryWarningPurgesAndDocumentSizeAndScaleInvalidate() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
-        let otherPDF = try XCTUnwrap(Song.start.document)
+        let pdf = try TestScorePDF.document()
+        let otherPDF = try TestScorePDF.document(TestScorePDF.other)
         var draws = 0
         let renderer = SheetRenderer { context, page in
             draws += 1
@@ -164,7 +164,7 @@ final class RenderingTests: XCTestCase {
     }
 
     @MainActor func testDismantlingRetainedSheetViewReleasesPayloadAndRenderer() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         weak var spy: NSObject?
         weak var weakRenderer: SheetRenderer?
         let view: SheetScrollView
