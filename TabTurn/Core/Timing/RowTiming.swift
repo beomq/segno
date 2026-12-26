@@ -183,7 +183,8 @@ struct RowTiming: Codable, Equatable {
         if let endTime, times.isEmpty || !endTime.isFinite || endTime <= previous || endTime >= 1_000_000_000 {
             throw invalid(.endTime)
         }
-        if tailOnLastScreen == true && times.isEmpty { throw invalid(.tailOnLastScreen) }
+        // Switching to first-line timing moves the tap for line two into the guide.
+        if tailOnLastScreen == true && times.isEmpty && guide?.firstEnd == nil { throw invalid(.tailOnLastScreen) }
         if let guide, !guide.valid(for: self) { throw invalid(.guide) }
     }
 
