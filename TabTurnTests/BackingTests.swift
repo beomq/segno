@@ -1111,6 +1111,30 @@ final class BackingTests: XCTestCase {
         XCTAssertEqual(session.page, 2)
     }
 
+    func testEarlyTurnKeepsThePlayingLineThroughReflowAndSeek() throws {
+        let score = try timingScore()
+        var timing = RowTiming(score: score)
+        for visit in 1...5 { try timing.mark(visit: visit, at: Double(visit * 4)) }
+        let session = BackingSession(score: score)
+        defer { session.disconnect() }
+        try session.select(BackingTrack(name: score.title, source: .score, lead: 2, rowTiming: timing, method: .line))
+        session.configure(entries: [0, 1, 2, 3, 4, 5], retained: [0, 0, 0, 0, 0, 0], responsive: true)
+        session.seek(7)
+
+        // The new screen turns at 6 s, but its retained line plays until 8 s.
+        session.configure(entries: [0, 2, 3, 4, 5], retained: [0, 1, 1, 1, 1], responsive: true)
+        XCTAssertEqual(session.page, 1)
+        XCTAssertEqual(session.highlightedVisit, 1)
+        session.seek(6)
+        XCTAssertEqual(session.page, 1)
+        XCTAssertEqual(session.highlightedVisit, 1)
+        session.seek(8)
+        XCTAssertEqual(session.highlightedVisit, 2)
+        session.seek(5.9)
+        XCTAssertEqual(session.page, 0)
+        XCTAssertEqual(session.highlightedVisit, 1)
+    }
+
     func testAutomaticLeadCanShowTheNextScreenOnlyWithTheCurrentLineStillVisible() throws {
         var score = try timingScore()
         score.arrangement = .horizon

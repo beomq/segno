@@ -266,7 +266,8 @@ final class BackingSession {
         if let manualTurn { return manualTurn.visit }
         let visit = timedVisit(at: seconds)
         guard entries.indices.contains(page) else { return visit }
-        if visit < entries[page] || (page + 1 < entries.count && visit >= entries[page + 1]) {
+        // An early turn can leave the playing line above the first new line.
+        if visit < entries[page] - retained[page] || (page + 1 < entries.count && visit >= entries[page + 1]) {
             return entries[page]
         }
         return visit
@@ -347,7 +348,7 @@ final class BackingSession {
         self.responsive = true
         refreshEntrySummary()
         updateHighlight()
-        if manualTurn == nil, !recording, !measuringFirstLine, active?.rowTiming?.guide != nil {
+        if manualTurn == nil, !recording, !measuringFirstLine, activeMatchesScore {
             page = clockPage(at: seconds, early: true)
         } else {
             page = entries.pageContaining(visit)
