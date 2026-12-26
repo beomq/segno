@@ -12,7 +12,7 @@ on:
         type: string
         required: true
       build:
-        description: 빌드 번호. 예 17
+        description: TestFlight에 올린 빌드 번호. 예 17
         type: string
         required: true
       platform:
@@ -37,13 +37,20 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  APP_ID: com.beomq.tabturn
   BUNDLE_FROZEN: 'true'
 
 jobs:
   ios:
-    runs-on: ubuntu-latest
+    if: inputs.platform == 'ios'
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
+      - name: Only on main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::main에서 실행해 주세요"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -51,7 +58,7 @@ jobs:
         with:
           ruby-version: '3.3'
 
-      # 캐시를 쓰면 Gemfile.lock의 체크섬을 다시 보지 않는다. 스토어 키는 다음 단계에만 있다.
+      # 캐시를 쓰면 Gemfile.lock의 체크섬을 다시 보지 않는다. 스토어 키는 마지막 단계에만 있다.
       - name: Install fastlane
         run: bundle install
 
@@ -64,4 +71,4 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: bundle exec fastlane ios submit
+        run: bundle exec ruby fastlane/submit.rb ios
