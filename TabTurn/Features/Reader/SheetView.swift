@@ -38,6 +38,8 @@ struct SheetView: UIViewRepresentable {
     let page: MusicPage
     var night = false
     var highlightedVisit: Int?
+    var canGoBack = false
+    var canGoForward = false
     let turn: (Int) -> Void
     var showPanel: (() -> Void)? = nil
 
@@ -86,6 +88,7 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         paper.sheet = nil
         paper.content = nil
         paper.accessibilityLabel = nil
+        paper.accessibilityCustomActions = nil
         paper.updateMarker()
         paper.renderer = nil
         paper.layer.contents = nil
@@ -100,6 +103,12 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         paper.sheet = sheet
         paper.content = content
         paper.accessibilityLabel = localized("Score, %1$@", sheet.page.label)
+        if previous?.canGoBack != sheet.canGoBack || previous?.canGoForward != sheet.canGoForward {
+            var actions: [UIAccessibilityCustomAction] = []
+            if sheet.canGoBack { actions.append(turnAction(.previous)) }
+            if sheet.canGoForward { actions.append(turnAction(.next)) }
+            paper.accessibilityCustomActions = actions
+        }
         if paper.night != sheet.night {
             paper.night = sheet.night
             backgroundColor = sheet.night ? PaperTone.nightPaper : .white
@@ -139,6 +148,15 @@ final class SheetScrollView: UIScrollView, UIScrollViewDelegate {
         let limit = 4096 / max(1, max(paper.bounds.width, paper.bounds.height))
         paper.contentScaleFactor = min(limit, traitCollection.displayScale * scale)
         paper.setNeedsDisplay()
+    }
+
+    private func turnAction(_ direction: TurnAction) -> UIAccessibilityCustomAction {
+        UIAccessibilityCustomAction(name: direction.title) { [weak self] action in
+            guard let self, zoomScale == 1, let sheet = paper.sheet, let step = direction.step,
+                  paper.accessibilityCustomActions?.contains(where: { $0 === action }) == true else { return false }
+            sheet.turn(step)
+            return true
+        }
     }
 
     @objc private func tapped(_ tap: UITapGestureRecognizer) {

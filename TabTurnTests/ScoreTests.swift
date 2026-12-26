@@ -12,6 +12,51 @@ extension Song {
 }
 
 final class ScoreTests: XCTestCase {
+    @MainActor func testPaperAccessibilityTurnsUseTheDisplayedScoreAndRespectZoom() async throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString + ".pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 400, height: 150)).writePDF(to: file) { pdf in
+            for n in 1...2 {
+                pdf.beginPage()
+                pdf.cgContext.fill(CGRect(x: 20, y: 50, width: n * 100, height: 2))
+            }
+        }
+        let score = try await ScoreLibrary.shared.importPDF(from: file)
+        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let book = Repertoire()
+        book.open(score)
+        book.changeMode(fixed: true)
+        defer { book.showLibrary() }
+        let host = UIHostingController(rootView: Reader(book: book))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+        let scroll = try XCTUnwrap(findSheet(in: host.view))
+        let paper = try XCTUnwrap(scroll.viewForZooming(in: scroll))
+        func action(_ direction: TurnAction) -> UIAccessibilityCustomAction? {
+            paper.accessibilityCustomActions?.first { $0.name == direction.title }
+        }
+        XCTAssertTrue(paper.isAccessibilityElement)
+        XCTAssertNil(action(.previous))
+        let next = try XCTUnwrap(action(.next))
+        scroll.setZoomScale(2, animated: false)
+        XCTAssertEqual(next.actionHandler?(next), false)
+        XCTAssertEqual(book.position, 0)
+        scroll.setZoomScale(1, animated: false)
+        XCTAssertEqual(next.actionHandler?(next), true)
+        XCTAssertEqual(book.position, 1)
+        host.view.layoutIfNeeded()
+        XCTAssertNil(action(.next))
+        let previous = try XCTUnwrap(action(.previous))
+        XCTAssertEqual(previous.actionHandler?(previous), true)
+        XCTAssertEqual(book.position, 0)
+        scroll.discardSheet()
+        XCTAssertEqual(previous.actionHandler?(previous), false)
+    }
+
     @MainActor func testNewScoreDefaultOnlyAppliesOnImportAndPreservesManualCopies() async throws {
         let key = "importRowLimit"
         let defaults = UserDefaults.standard
