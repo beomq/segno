@@ -279,14 +279,15 @@ final class BackingSession {
     /// The row a player turned to, until the clock moves on.
     var heldVisit: Int? { manualTurn?.visit }
 
-    /// Row starts for paper that flows with the clock. Nil while marking, or without any times.
+    /// Row starts for paper that flows with the clock. Nil while marking, or without times that rise.
+    /// This alone decides between flowing and turning.
     var flowStarts: [Double]? {
         guard activeMatchesScore, !usesLegacyTiming, !recording, !measuringFirstLine else { return nil }
         let starts = timeline.rowStarts(after: active?.rowTiming?.start ?? 0)
         // With a video or audio file, a take that is still missing rows can be continued at any moment.
         guard followingSaved || (!scoreOnly && starts.count == rests.count) else { return nil }
-        let heard = duration > 0 ? starts.prefix { $0 < duration } : starts[...]
-        return heard.count > 1 ? Array(heard) : nil
+        let heard = Array(duration > 0 ? starts.prefix { $0 < duration } : starts[...])
+        return heard.count > 1 && ScoreFlow.rises(heard) ? heard : nil
     }
 
     private func updateHighlight() {

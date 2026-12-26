@@ -13,10 +13,7 @@ struct ScoreFlow: Equatable {
     init?(starts: [Double], tops: [Double]) {
         let count = min(starts.count, tops.count)
         let starts = Array(starts.prefix(count)), tops = Array(tops.prefix(count))
-        func rises(_ values: [Double]) -> Bool {
-            values.allSatisfy(\.isFinite) && zip(values, values.dropFirst()).allSatisfy { $0 < $1 }
-        }
-        guard count > 0, rises(starts), rises(tops) else { return nil }
+        guard count > 0, Self.rises(starts), Self.rises(tops) else { return nil }
         var paces = [Double](repeating: 0, count: count)
         for i in starts.indices.dropFirst().dropLast() {
             let before = starts[i] - starts[i - 1], after = starts[i + 1] - starts[i]
@@ -28,6 +25,11 @@ struct ScoreFlow: Equatable {
         self.starts = starts
         self.tops = tops
         self.paces = paces
+    }
+
+    /// The clock asks this before it offers any starts, so a score that cannot flow turns its pages.
+    static func rises(_ values: [Double]) -> Bool {
+        values.allSatisfy(\.isFinite) && zip(values, values.dropFirst()).allSatisfy { $0 < $1 }
     }
 
     /// The row being played. Before the first start it is the first row, still waiting.
