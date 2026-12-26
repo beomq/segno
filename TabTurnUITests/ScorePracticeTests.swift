@@ -402,6 +402,7 @@ final class ScorePracticeTests: XCTestCase {
         let wheel = app.pickerWheels.firstMatch
         XCTAssertTrue(wheel.waitForExistence(timeout: 4))
         wheel.adjust(toPickerWheelValue: "10마디")
+        wait(for: [expectation(for: NSPredicate(format: "value == '10마디'"), evaluatedWith: wheel)], timeout: 6)
         shot("match-choosing")
         XCTAssertEqual(app.buttons["matchChosen"].label, "10마디 시작")
         app.buttons["matchChosen"].tap()

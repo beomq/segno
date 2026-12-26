@@ -178,24 +178,26 @@ private struct MatchBarButton: View {
     let scheme: ColorScheme
     @State private var chosen: Int?
     @State private var choosing = false
+    /// The wheel keeps its own place. The music going on behind it must not turn it.
+    @State private var wheel = 0
 
     var body: some View {
         let bars = paper.rows.flatMap(\.bars).map(\.number), names = names(bars)
         let bar = min(chosen ?? session.nextBar(lines: paper.rows.map { $0.bars[0].visit }), bars.count - 1)
         HStack(spacing: 0) {
-            Button { choosing = true } label: {
+            Button { wheel = bar; choosing = true } label: {
                 Image(systemName: "chevron.up.chevron.down").font(.subheadline.bold()).frame(width: 30, height: 44).contentShape(Rectangle())
             }
             .accessibilityLabel(localized("Choose the bar"))
             .accessibilityIdentifier("chooseBar")
             .popover(isPresented: $choosing) {
                 VStack(spacing: 0) {
-                    Picker(localized("Choose the bar"), selection: Binding(get: { bar }, set: { chosen = $0 })) {
+                    Picker(localized("Choose the bar"), selection: $wheel) {
                         ForEach(names.indices, id: \.self) { Text(localized("Bars %1$@", names[$0])).tag($0) }
                     }
                     .pickerStyle(.wheel).labelsHidden().frame(width: 220, height: 150)
                     // A tap outside only closes this. The beat must not be lost to that.
-                    start(bar, named: names[bar]).accessibilityIdentifier("matchChosen")
+                    start(wheel, named: names[min(wheel, names.count - 1)]).environment(\.colorScheme, .dark).accessibilityIdentifier("matchChosen")
                     if session.clock != nil {
                         Button(localized("Clear matched bars"), systemImage: "arrow.counterclockwise", role: .destructive) {
                             session.clearBars()
@@ -206,6 +208,7 @@ private struct MatchBarButton: View {
                     }
                 }
                 .padding(8)
+                .onChange(of: wheel) { chosen = wheel }
                 .presentationCompactAdaptation(.popover)
                 .tint(Color.accentColor)
                 .environment(\.colorScheme, scheme)
