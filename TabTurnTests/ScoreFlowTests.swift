@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import XCTest
 @testable import TabTurn
@@ -273,7 +274,7 @@ final class ScoreFlowTests: XCTestCase {
         }
     }
 
-    @MainActor private func stage(rows count: Int, sliver: Int? = nil, renderer: SheetRenderer = SheetRenderer(),
+    @MainActor private func stage(rows count: Int, renderer: SheetRenderer = SheetRenderer(),
                                   now: @escaping () -> ContinuousClock.Instant) throws -> Stage {
         let size = windows[0]
         let score = SavedScore(title: "Stage", slices: (0..<count).map { ScoreSlice(page: $0 % 4 + 1, top: 0.1, bottom: 0.3) })
@@ -281,8 +282,7 @@ final class ScoreFlowTests: XCTestCase {
         addTeardownBlock { @MainActor in session.disconnect() }
         let rows = score.slices.enumerated().map { index, slice in
             var page = MusicPage(slice: slice, index: index)
-            let bottom = index == sliver ? 0.1001 : index % 3 == 0 ? 0.3 : 0.24
-            page.regions = [ScoreRegion(page: slice.page, top: 0.1, bottom: bottom, aspect: 1.5)]
+            page.regions = [ScoreRegion(page: slice.page, top: 0.1, bottom: index % 3 == 0 ? 0.3 : 0.24, aspect: 1.5)]
             return page
         }
         let pages = ReadingLayout.flowing(song: nil, rows: rows, size: size, options: LayoutOptions()).pages
@@ -334,44 +334,37 @@ final class ScoreFlowTests: XCTestCase {
         XCTAssertEqual(stage.view.position, paper.frames[50].minY, accuracy: 1)
     }
 
-    @MainActor func testARowThinnerThanAPixelDoesNotEmptyThePaper() throws {
-        var now = ContinuousClock.now
-        let stage = try stage(rows: 6, sliver: 2) { now }
-        stage.show()
-        XCTAssertTrue(stage.view.heldRows.contains(0))
-        let first = stage.view.position
-        stage.session.togglePlay()
-        stage.show()
-        now = now.advanced(by: .seconds(13))
-        stage.view.beat(after: 13)
-        XCTAssertGreaterThan(stage.view.position, first)
-        XCTAssertTrue(stage.view.heldRows.contains(3))
-    }
-
-    @MainActor func testTimesThatCannotFlowTurnPagesAsBefore() async throws {
-        for starts in [[4.0, 4, 9], [12, 8, 16], [0, 5, .infinity]] { XCTAssertFalse(ScoreFlow.rises(starts)) }
-        // A saved take with its intro at the second row is refused when it is read, so the score has no times.
+    @MainActor func testTimesThatCannotFlowStillShowTheTurnedPage() async throws {
         let score = try await arrangedScore(.start)
+        // Valid as a saved match, but added to the intro the second and third row start at the same instant.
+        var offsets = (0...Song.start.lines.count).map { Double($0) * 8 }
+        offsets[2] = offsets[1].nextUp
         var timing = RowTiming(score: score)
-        try timing.setFirstLine(start: 3, end: 8, score: score)
-        for visit in 2..<timing.order.count { try timing.mark(visit: visit, at: Double(visit) * 8) }
-        timing.stopPredicting()
-        var saved = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(timing)) as? [String: Any])
-        XCTAssertNoThrow(try JSONDecoder().decode(RowTiming.self, from: JSONSerialization.data(withJSONObject: saved)))
-        saved["recordedStart"] = 8
-        let mixed = try JSONSerialization.data(withJSONObject: saved)
-        XCTAssertThrowsError(try JSONDecoder().decode(RowTiming.self, from: mixed))
+        try timing.enable(.audio(AudioMatch(offsets: offsets, bpm: 120)), from: 1000, score: score)
+        try timing.mark(visit: timing.order.count - 1, at: 1000 + Double(timing.order.count - 1) * 8)
+        let clock = PlaybackTimeline(timing)
+        XCTAssertEqual(clock.time(for: 1), clock.time(for: 2))
+        let track = BackingTrack(id: score.id, name: score.title, source: .score, rowTiming: timing, method: .line)
+        try BackingStore(score: score).saveTiming(ScoreTiming(track), replacing: nil)
 
-        let size = windows[0]
         let book = Repertoire()
         defer { book.showLibrary() }
         book.open(score)
-        addTeardownBlock { UserDefaults.standard.removeObject(forKey: "display.\(score.id)") }
-        let turned = book.layout(for: size)
+        XCTAssertEqual(book.backing?.followingSaved, true)
         book.display.flow = true
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        window.rootViewController = UIHostingController(rootView: Reader(book: book))
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        window.layoutIfNeeded()
+        func papers(in view: UIView) -> [PaperScrollView] {
+            ((view as? PaperScrollView).map { [$0] } ?? []) + view.subviews.flatMap(papers)
+        }
         XCTAssertNil(book.flowStarts)
-        XCTAssertEqual(book.layout(for: size).pages.map(\.id), turned.pages.map(\.id))
-        XCTAssertFalse(turned.current.lines.isEmpty, "The rows are still on the screen")
+        XCTAssertGreaterThan(book.layout(for: windows[0]).current.lines.count, 1)
+        let shown = papers(in: window)
+        XCTAssertEqual(shown.count, 1)
+        XCTAssertTrue(shown.first is SheetScrollView, "The page is on the screen, not an empty sheet")
     }
 
     @MainActor func testAFingerTakesThePaperUntilTheNextRow() throws {

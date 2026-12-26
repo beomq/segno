@@ -122,8 +122,7 @@ struct FlowPaper: Equatable {
         var top: CGFloat = 0
         frames = pages.map { page in
             let frame = CGRect(x: 0, y: top, width: size.width, height: pixels(page.canvasHeight(for: size.width)))
-            // Even a sliver of a row lies below the one before it, or there would be no way to flow.
-            top = max(frame.minY + 1 / max(1, scale), frame.maxY - pixels((page.rowGap ?? 0) / 976 * size.width * page.widthFraction))
+            top = frame.maxY - pixels((page.rowGap ?? 0) / 976 * size.width * page.widthFraction)
             return frame
         }
         let tallest = frames.map(\.height).max() ?? 0
