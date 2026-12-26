@@ -5,8 +5,7 @@ import XCTest
 final class RemoteTests: XCTestCase {
     // Starts at the key received by SwiftUI. ReadingTests exercises event delivery separately.
     @MainActor func testPedalKeysTurnOnePageAndRespectSavedBindings() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         book.changeMode(fixed: true)

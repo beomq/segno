@@ -877,8 +877,7 @@ final class BackingTests: XCTestCase {
     }
 
     func testTimingRecordsBelongToOneScoreAndOneBackingAndCannotDriftToEditedOrder() async throws {
-        let source = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(source) }
+        let source = try await arrangedScore(.horizon)
         var copy = try await ScoreLibrary.shared.importPDF(from: source.url, copyOf: source)
         let initial = copy
         addTeardownBlock { try await ScoreLibrary.shared.remove(initial) }
@@ -916,8 +915,7 @@ final class BackingTests: XCTestCase {
     }
 
     func testPlaybackClockDrivesLoopAndOnlyLinkedTurnsSeek() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         let session = try XCTUnwrap(book.backing)
@@ -1279,8 +1277,7 @@ final class BackingTests: XCTestCase {
     }
 
     func testBackingFitsOneTallLineWhenRotatingAndKeepsManualSizeWhenDisconnected() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         book.display = ScoreDisplay()
@@ -1296,8 +1293,7 @@ final class BackingTests: XCTestCase {
     }
 
     func testEveryHorizonVisitStaysVisibleAcrossActualPortraitLandscapeAndVideoLayouts() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         book.display = ScoreDisplay()
