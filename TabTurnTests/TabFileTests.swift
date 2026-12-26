@@ -167,6 +167,63 @@ final class TabFileTests: XCTestCase {
         }
     }
 
+    private func assertRefused(_ score: String, _ expected: TabFileError, line: UInt = #line) {
+        XCTAssertThrowsError(try TabFile.read(TestTabs.archive(score)), line: line) { XCTAssertEqual($0.localizedDescription, expected.localizedDescription, line: line) }
+    }
+
+    func testPitchesNoStringHasAreRefused() throws {
+        for pitch in ["9223372036854775807", "-9223372036854775808", "128", "-1"] {
+            assertRefused(TestTabs.score(tuning: "28 \(pitch) 38 43"), .unreadable)
+        }
+        XCTAssertEqual(try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "0 127 38 43"))).tracks[0].tuning, [0, 127, 38, 43])
+        var stream = TestTabs.bass51
+        let pitch = try XCTUnwrap(stream.range(of: Data([43, 0, 0, 0, 38, 0, 0, 0])))
+        stream.replaceSubrange(pitch.lowerBound..<pitch.lowerBound + 4, with: [0xFF, 0xFF, 0xFF, 0x7F])
+        XCTAssertThrowsError(try TabFile.read(stream)) { XCTAssertEqual($0.localizedDescription, TabFileError.unreadable.localizedDescription) }
+    }
+
+    func testAFullBarNamedAgainAndAgainIsRefused() throws {
+        assertRefused(TestTabs.score(tuning: "28 33 38 43", repeats: TabTune.mostBars, tracks: 4, beats: 256, notes: 12), .tooLarge)
+        assertRefused(TestTabs.score(tuning: "28 33 38 43", tracks: TabTune.mostTracks + 1), .tooLarge)
+        // A long piece for a large band is still a piece.
+        let band = try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 300, tracks: 20, beats: 16, notes: 2)))
+        XCTAssertEqual(band.tracks.count, 20)
+        XCTAssertEqual(band.tracks[19].bars[299].count, 16)
+    }
+
+    func testOnlyElementsThatAreReadCountAndTheyHaveAnEnd() throws {
+        assertRefused(TestTabs.score(tuning: "28 33 38 43", more: "<Rhythms>\(String(repeating: "<Rhythm/>", count: 1_000_000))</Rhythms>"), .tooLarge)
+        assertRefused(TestTabs.score(tuning: "28 33 38 43", directions: "<Directions>\(String(repeating: "<Jump/>", count: 1025))</Directions>"), .tooLarge)
+        let pictures = "<Diagrams>\(String(repeating: "<Diagram><Fret>3</Fret></Diagram>", count: 2000))</Diagrams>"
+        XCTAssertEqual(try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", more: pictures))).tracks[0].bars[0][0].notes[0].fret, 3)
+        assertRefused(TestTabs.score(tuning: "28 33 38 43", more: String(repeating: "<Diagram>", count: 100) + String(repeating: "</Diagram>", count: 100)), .unreadable)
+    }
+
+    /// Looking through the whole list at each change took 80 seconds, one pass takes less than one.
+    func testATempoThatChangesOnEveryBeatIsReadInOnePass() throws {
+        let file = TestTabs.restless(bars: TabTune.mostBars), clock = ContinuousClock()
+        var tune = TabTune()
+        let time = try clock.measure { tune = try TabFile.read(file) }
+        XCTAssertLessThan(time, .seconds(20))
+        XCTAssertEqual(tune.tempos.count, TabTune.mostBars * 16)
+        XCTAssertEqual(tune.tempos[17], .init(bar: 1, place: 1.0 / 16, value: 120))
+        XCTAssertEqual(TabClock(tune).starts[1], 8 * 0.25 * 0.6 + 8 * 0.25 * 0.5, accuracy: 1e-9)
+    }
+
+    func testAPlaceThatIsNoNumberIsRefused() throws {
+        func tempo(_ place: String) -> String { "<Automation><Type>Tempo</Type><Bar>0</Bar><Position>\(place)</Position><Value>90 2</Value></Automation>" }
+        for place in ["nan", "-nan"] { assertRefused(TestTabs.score(tuning: "28 33 38 43", tempo: tempo(place)), .unreadable) }
+        XCTAssertEqual(try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", tempo: tempo("inf")))).tempos, [.init(bar: 0, place: 1, value: 90)])
+    }
+
+    func testNamesWithoutAnEndAreCut() throws {
+        let long = String(repeating: "la", count: 5000)
+        XCTAssertEqual(try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", title: long))).title.count, 200)
+        var track = try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43"))).tracks[0]
+        track.sing(long, from: 0, verse: 0)
+        XCTAssertEqual(track.bars[0][0].words[0].count, 64)
+    }
+
     func testDrumsAloneAndOlderVersionsAreToldApart() throws {
         XCTAssertEqual(try TabFile.read(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43"))).tracks[0].bars[0][0].notes[0].fret, 3)
         for score in [TestTabs.score(tuning: "0 0 0 0 0 0"), TestTabs.score(tuning: "28 33 38 43", drums: true), TestTabs.score(tuning: "")] {

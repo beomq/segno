@@ -37,7 +37,7 @@ struct TabTune: Codable, Equatable, Sendable {
         /// a word, a plus joins two on one beat, and brackets hold remarks.
         mutating func sing(_ text: String, from first: Int, verse: Int) {
             var syllables: [String] = [], word = "", isRemark = false
-            func end() { if !word.isEmpty { syllables.append(word); word = "" } }
+            func end() { if !word.isEmpty { syllables.append(TabTune.text(word, 64)); word = "" } }
             for character in text {
                 switch character {
                 case "[": isRemark = true
@@ -82,8 +82,26 @@ struct TabTune: Codable, Equatable, Sendable {
         if tracks[track].syllables > 0 { return track }
         return tracks.indices.filter { tracks[$0].syllables > 0 }.max { tracks[$0].syllables < tracks[$1].syllables }
     }
-    static let mostBars = 4096, mostBeats = 256, usualTempo = 120.0
+    static let mostBars = 4096, mostBeats = 256, mostTracks = 256, usualTempo = 120.0
     static func tempo(_ value: Double) -> Double { min(max(value, 10), 600) }
+    /// A name or a syllable from a file. Nobody wrote one that is longer.
+    static func text(_ value: String, _ most: Int = 200) -> String { String(value.trimmingCharacters(in: .whitespacesAndNewlines).prefix(most)) }
+    static func tuning(_ pitches: [Int]) throws -> [Int] {
+        guard pitches.allSatisfy({ 0...127 ~= $0 }) else { throw TabFileError.unreadable }
+        return pitches
+    }
+
+    /// Counts the beats and notes of all tracks while they are read. Bars are named by number in a file,
+    /// so that a small one can ask for the same full bar again and again.
+    struct Budget {
+        /// The largest file at hand has 19,000. This many take about 250 MB until they are stored.
+        static let most = 400_000
+        private var left = most
+        mutating func take(_ beats: [Beat]) throws {
+            left -= beats.reduce(beats.count) { $0 + $1.notes.count }
+            guard left >= 0 else { throw TabFileError.tooLarge }
+        }
+    }
 
     var title = "", artist = "", bars: [Bar] = [], tracks: [Track] = []
     /// Quarter notes a minute, from a bar and a place in it (0..<1).

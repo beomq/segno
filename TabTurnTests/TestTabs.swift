@@ -113,6 +113,24 @@ enum TestTabs {
         return parts.reduce(Data(), +)
     }
 
+    /// A version 5.1 file of one track, with a change of tempo on each of 16 beats in every bar.
+    static func restless(bars: Int) -> Data {
+        func int(_ value: Int32) -> Data { withUnsafeBytes(of: value.littleEndian) { Data($0) } }
+        func zeros(_ count: Int) -> Data { Data(count: count) }
+        let tempo = bass51.range(of: int(90))!.lowerBound, empty = zeros(5)
+        var file = Data(bass51[bass51.startIndex..<tempo + 4 + 1 + 5 + 64 * 12 + 19 * 2 + 4]) + int(Int32(bars)) + int(1)
+        file += zeros(3 + 4 * (bars - 1))
+        file += zeros(1 + 1 + 41) + int(4)
+        for pitch in [43, 38, 33, 28, 0, 0, 0] { file += int(Int32(pitch)) }
+        file += zeros(4) + int(1) + zeros(45 + 16 + 4) + empty + empty + zeros(1)
+        func beat(_ tempo: Int32) -> Data {
+            Data([0x10, 2]) + zeros(17) + Data(repeating: 0xFF, count: 6) + empty + int(tempo) + zeros(4) + empty + empty + zeros(3)
+        }
+        let line = int(16) + (0..<16).reduce(Data()) { $0 + beat($1 % 2 == 0 ? 100 : 120) } + int(0) + zeros(1)
+        for _ in 0..<bars { file += line }
+        return file
+    }
+
     /// A version 7 archive without compression, around the given score.
     static func archive(_ score: String, claiming size: UInt32? = nil) -> Data {
         let name = Data("Content/score.gpif".utf8), body = Data(score.utf8), size = size ?? UInt32(body.count)
@@ -123,14 +141,16 @@ enum TestTabs {
         return local + central + little(0x0605_4B50, 4) + little(0, 4) + little(1, 2) + little(1, 2) + little(UInt32(central.count), 4) + little(UInt32(local.count), 4) + little(0, 2)
     }
 
-    /// A one-bar score with a track of this tuning.
-    static func score(tuning: String, drums: Bool = false, repeats: Int = 1, directions: String = "") -> String {
-        """
-        <GPIF><Score><Title>One</Title></Score><MasterTrack><Tracks>0</Tracks><Automations/></MasterTrack>
-        <Tracks><Track id="0"><Name>Part</Name>\(drums ? "<InstrumentSet><Type>drumKit</Type></InstrumentSet>" : "")<Staves><Staff><Properties><Property name="Tuning"><Pitches>\(tuning)</Pitches></Property></Properties></Staff></Staves></Track></Tracks>
-        <MasterBars>\(String(repeating: "<MasterBar><Time>4/4</Time>\(directions)<Bars>0</Bars></MasterBar>", count: repeats))</MasterBars>
-        <Bars><Bar id="0"><Voices>0 -1 -1 -1</Voices></Bar></Bars><Voices><Voice id="0"><Beats>0</Beats></Voice></Voices>
-        <Beats><Beat id="0"><Rhythm ref="0"/><Notes>0</Notes></Beat></Beats>
+    /// One bar with one beat, named as often as asked.
+    static func score(tuning: String, drums: Bool = false, repeats: Int = 1, directions: String = "", title: String = "One",
+                      tracks: Int = 1, beats: Int = 1, notes: Int = 1, tempo: String = "", more: String = "") -> String {
+        func named(_ count: Int) -> String { Array(repeating: "0", count: count).joined(separator: " ") }
+        return """
+        <GPIF><Score><Title>\(title)</Title></Score><MasterTrack><Tracks>0</Tracks><Automations>\(tempo)</Automations></MasterTrack>
+        <Tracks>\(String(repeating: "<Track id=\"0\"><Name>Part</Name>\(drums ? "<InstrumentSet><Type>drumKit</Type></InstrumentSet>" : "")<Staves><Staff><Properties><Property name=\"Tuning\"><Pitches>\(tuning)</Pitches></Property></Properties></Staff></Staves></Track>", count: tracks))</Tracks>
+        <MasterBars>\(String(repeating: "<MasterBar><Time>4/4</Time>\(directions)<Bars>\(named(tracks))</Bars></MasterBar>", count: repeats))</MasterBars>
+        <Bars><Bar id="0"><Voices>0 -1 -1 -1</Voices></Bar></Bars><Voices><Voice id="0"><Beats>\(named(beats))</Beats></Voice></Voices>
+        <Beats><Beat id="0"><Rhythm ref="0"/><Notes>\(named(notes))</Notes></Beat></Beats>\(more)
         <Notes><Note id="0"><Properties><Property name="String"><String>1</String></Property><Property name="Fret"><Fret>3</Fret></Property></Properties></Note></Notes>
         <Rhythms><Rhythm id="0"><NoteValue>Whole</NoteValue></Rhythm></Rhythms></GPIF>
         """

@@ -52,9 +52,9 @@ struct GuitarProStream {
         guard version.hasPrefix("FICHIER GUITAR PRO v5.") else { throw TabFileError.unreadable }
         old = version.hasSuffix("v5.00")
         var tune = TabTune()
-        tune.title = try text()
+        tune.title = TabTune.text(try text())
         _ = try text()
-        tune.artist = try text()
+        tune.artist = TabTune.text(try text())
         for _ in 0..<6 { _ = try text() }
         for _ in 0..<(try count(upTo: 4096)) { _ = try text() }
         let singer = try int() - 1
@@ -74,7 +74,7 @@ struct GuitarProStream {
         let directions = try (0..<19).map { _ in try short() }
         tune.hasJumps = directions.dropFirst(5).contains { $0 != 0xFFFF }
         try skip(4)
-        let bars = try count(upTo: TabTune.mostBars), tracks = try count(upTo: 256)
+        let bars = try count(upTo: TabTune.mostBars), tracks = try count(upTo: TabTune.mostTracks)
         guard bars > 0, tracks > 0 else { throw TabFileError.unreadable }
         tune.tempos = [.init(bar: 0, place: 0, value: TabTune.tempo(Double(tempo)))]
         for index in 0..<bars { tune.bars.append(try bar(after: tune.bars.last, first: index == 0)) }
@@ -82,16 +82,22 @@ struct GuitarProStream {
             tune.tracks.append(try track(first: index == 0))
         }
         try skip(old ? 2 : 1)
+        var budget = TabTune.Budget()
         for bar in 0..<bars {
+            // Several tracks may write the same change of tempo.
+            var changed = Set<Int>()
             for index in 0..<tracks {
                 var place = 0.0, changes: [(Double, Double)] = []
                 let first = try voice(strings: tune.tracks[index].tuning.count, changes: &changes, place: &place)
                 place = 0
                 let second = try voice(strings: tune.tracks[index].tuning.count, changes: &changes, place: &place)
-                tune.tracks[index].bars.append(first.contains { !$0.isRest } || second.allSatisfy(\.isRest) ? first : second)
+                let line = first.contains { !$0.isRest } || second.allSatisfy(\.isRest) ? first : second
+                try budget.take(line)
+                tune.tracks[index].bars.append(line)
                 let length = tune.bars[bar].length
-                for (at, value) in changes where !tune.tempos.contains(where: { $0.bar == bar && abs($0.place - at / length) < 1e-6 }) || bar == 0 && at == 0 {
-                    if bar == 0, at == 0 { tune.tempos[0].value = value } else { tune.tempos.append(.init(bar: bar, place: min(at / length, 1), value: value)) }
+                for (at, value) in changes {
+                    if bar == 0, at == 0 { tune.tempos[0].value = value }
+                    else if changed.insert(Int((min(at / length, 1) * 1e6).rounded())).inserted { tune.tempos.append(.init(bar: bar, place: min(at / length, 1), value: value)) }
                 }
                 // The last bar of a file from another program may lack its line break byte.
                 if at < bytes.count { try skip(1) }
@@ -133,7 +139,7 @@ struct GuitarProStream {
         try instrument()
         if !old { try skip(4); _ = try text(); _ = try text() }
         // The file counts strings from the highest. This app counts from the lowest, as newer files do.
-        var track = TabTune.Track(name: name.trimmingCharacters(in: .whitespacesAndNewlines), tuning: Array(tuning.prefix(strings).reversed()), bars: [])
+        var track = TabTune.Track(name: TabTune.text(name), tuning: try TabTune.tuning(tuning.prefix(strings).reversed()), bars: [])
         track.isDrums = flags & 1 != 0 || channel == 10
         return track
     }
