@@ -188,7 +188,7 @@ final class ResponsiveLayoutTests: XCTestCase {
     }
 
     @MainActor func testRowsUseTheRequestedWidthAndScaledGap() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         let box = try XCTUnwrap(pdf.page(at: 1)).getBoxRect(.mediaBox)
         let size = CGSize(width: 976, height: 2000)
         for (percent, gap) in [(100, 8), (50, 24)] {
@@ -212,7 +212,7 @@ final class ResponsiveLayoutTests: XCTestCase {
     }
 
     @MainActor func testOversizedRowKeepsItsScaleOnTheScrollingCanvas() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         let box = try XCTUnwrap(pdf.page(at: 1)).getBoxRect(.mediaBox)
         let page = layout(.horizon, size: CGSize(width: 976, height: 100)).pages[0]
         XCTAssertTrue(page.isOversized)
@@ -224,7 +224,7 @@ final class ResponsiveLayoutTests: XCTestCase {
     }
 
     @MainActor func testRepeatedLinesShareBitmapsAndMatchLegacyCropAndBeamCuts() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try Song.horizon.document
         var draws = 0
         let renderer = SheetRenderer { context, page in
             draws += 1
@@ -253,7 +253,7 @@ final class ResponsiveLayoutTests: XCTestCase {
     }
 
     @MainActor func testImportedRowsRenderCroppedRegionsWithGaps() throws {
-        let pdf = try XCTUnwrap(Song.horizon.document)
+        let pdf = try TestScorePDF.document()
         func aspect(_ page: Int) throws -> Double {
             let size = try XCTUnwrap(pdf.page(at: page)).visibleSize
             return Double(size.height / size.width)

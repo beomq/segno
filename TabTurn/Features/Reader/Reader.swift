@@ -335,7 +335,7 @@ struct Reader: View {
                         if book.document === document {
                             let actual = viewport.size
                             let paperSize = book.useRows ? actual : size
-                            let displayed = paperSize == size ? current : book.layout(for: paperSize).current
+                            let displayed = paperSize == size ? layout : book.layout(for: paperSize)
                             paper(document, displayed, size: paperSize) { book.turn($0, size: paperSize) }
                                 .frame(width: actual.width, height: actual.height)
                                 .onChange(of: actual, initial: true) {
@@ -390,11 +390,13 @@ struct Reader: View {
         }
     }
 
-    private func paper(_ document: CGPDFDocument, _ current: MusicPage, size: CGSize,
+    private func paper(_ document: CGPDFDocument, _ layout: ReadingLayout, size: CGSize,
                        turn: @escaping (Int) -> Void) -> some View {
+        let current = layout.current
         let action: (() -> Void)? = full ? { openPanel() } : nil
         return SheetView(document: document, page: current, night: paperTone.isNight(in: scheme),
                          highlightedVisit: book.backing?.highlightedVisit,
+                         canGoBack: layout.index > 0, canGoForward: layout.index + 1 < layout.pages.count,
                          turn: turn, showPanel: action)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {

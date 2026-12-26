@@ -3,23 +3,76 @@ import SwiftUI
 @testable import TabTurn
 
 extension Song {
+    /// Purchased scores stay out of the repository, so tests that need them skip without the files.
     var fixtureURL: URL {
-        let file = self == .start ? "시작 [tab].pdf" : "TalkFile_수평선 베이스.pdf"
-        return URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: file)
+        get throws {
+            let file = self == .start ? "시작 [tab].pdf" : "TalkFile_수평선 베이스.pdf"
+            let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: file)
+            guard FileManager.default.fileExists(atPath: url.path) else { throw XCTSkip("구매한 악보 \(file)가 없습니다.") }
+            return url
+        }
     }
 
-    var document: CGPDFDocument? { CGPDFDocument(fixtureURL as CFURL) }
+    var document: CGPDFDocument {
+        get throws {
+            let url = try fixtureURL
+            return try XCTUnwrap(CGPDFDocument(url as CFURL))
+        }
+    }
 }
 
 final class ScoreTests: XCTestCase {
+    @MainActor func testPaperAccessibilityTurnsUseTheDisplayedScoreAndRespectZoom() async throws {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString + ".pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 400, height: 150)).writePDF(to: file) { pdf in
+            for n in 1...2 {
+                pdf.beginPage()
+                pdf.cgContext.fill(CGRect(x: 20, y: 50, width: n * 100, height: 2))
+            }
+        }
+        let score = try await ScoreLibrary.shared.importPDF(from: file)
+        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let book = Repertoire()
+        book.open(score)
+        book.changeMode(fixed: true)
+        defer { book.showLibrary() }
+        let host = UIHostingController(rootView: Reader(book: book))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+        let scroll = try XCTUnwrap(findSheet(in: host.view))
+        let paper = try XCTUnwrap(scroll.viewForZooming(in: scroll))
+        func action(_ direction: TurnAction) -> UIAccessibilityCustomAction? {
+            paper.accessibilityCustomActions?.first { $0.name == direction.title }
+        }
+        XCTAssertTrue(paper.isAccessibilityElement)
+        XCTAssertNil(action(.previous))
+        let next = try XCTUnwrap(action(.next))
+        scroll.setZoomScale(2, animated: false)
+        XCTAssertEqual(next.actionHandler?(next), false)
+        XCTAssertEqual(book.position, 0)
+        scroll.setZoomScale(1, animated: false)
+        XCTAssertEqual(next.actionHandler?(next), true)
+        XCTAssertEqual(book.position, 1)
+        host.view.layoutIfNeeded()
+        XCTAssertNil(action(.next))
+        let previous = try XCTUnwrap(action(.previous))
+        XCTAssertEqual(previous.actionHandler?(previous), true)
+        XCTAssertEqual(book.position, 0)
+        scroll.discardSheet()
+        XCTAssertEqual(previous.actionHandler?(previous), false)
+    }
+
     @MainActor func testNewScoreDefaultOnlyAppliesOnImportAndPreservesManualCopies() async throws {
         let key = "importRowLimit"
         let defaults = UserDefaults.standard
         let original = defaults.object(forKey: key)
-        let song = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(song) }
-        let fresh = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(fresh) }
+        let song = try await arrangedScore(.start)
+        let fresh = try await arrangedScore(.start)
         defer {
             defaults.set(original, forKey: key)
             defaults.removeObject(forKey: "display.\(fresh.id)")
@@ -36,10 +89,8 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testSwitchingScoresRestoresSecondPassAndNeverStartsAClock() async throws {
-        let a = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(a) }
-        let b = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(b) }
+        let a = try await arrangedScore(.horizon)
+        let b = try await arrangedScore(.start, pdf: TestScorePDF.other)
         let book = Repertoire()
         book.open(a)
         book.position = 11
@@ -54,8 +105,7 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testManualTurnsIncludePreviousLastLineWithoutMovingTheEntryPoint() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         let wide = CGSize(width: 900, height: 390)
@@ -68,8 +118,7 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testResponsiveRotationAndKeyboardPreserveSecondVisitWithoutATimer() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         XCTAssertTrue(book.useRows)
@@ -98,8 +147,7 @@ final class ScoreTests: XCTestCase {
     }
 
     @MainActor func testChangingDisplayDoesNotRewriteOriginalOrLegacyCues() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.start.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.start)
         let store = BackingStore(score: score)
         var track = BackingTrack(name: "저장된 넘김", source: .youtube("M7lc1UVf-VE"))
         track.cues = [6, 12, 18]
@@ -221,8 +269,7 @@ final class ScoreTests: XCTestCase {
         window.rootViewController = container
         window.isHidden = false
         defer { window.isHidden = true }
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         let host = UIHostingController(rootView: Reader(book: book))

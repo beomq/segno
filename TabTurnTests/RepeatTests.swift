@@ -507,7 +507,7 @@ final class RepeatTests: XCTestCase {
     /// Both purchased editions, split and read as if the app had never seen them.
     func testUnknownEditionsReadLikeTheHandWrittenArrangements() throws {
         for song in Song.allCases {
-            let document = try XCTUnwrap(song.document)
+            let document = try song.document
             let pages = 1...document.numberOfPages
             let paper = try pages.map { PageGeometry(try XCTUnwrap(document.page(at: $0))) }
             let printed = PDFLayout.suggestedRows(pages.map { ScoreSlice(page: $0) }, paper: paper)

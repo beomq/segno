@@ -1,0 +1,140 @@
+# main의 v버전+빌드 태그(예: v1.0.1+17)에서 직접 실행하면 검사한 뒤 TestFlight에 올린다.
+# 태그를 푸시하는 것만으로는 시작하지 않는다.
+# 심사는 review.yaml로 따로 넣고, 스토어 공개는 App Store Connect에서 직접 한다.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 올릴 플랫폼
+        type: choice
+        options: [ios]
+        default: ios
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      name: ${{ steps.tag.outputs.name }}
+      build: ${{ steps.tag.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read version from tag
+        id: tag
+        run: |
+          pattern='^v([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$'
+          if [[ "$GITHUB_REF_TYPE" != tag || ! "$GITHUB_REF_NAME" =~ $pattern ]]; then
+            echo '::error::v1.0.1+17 같은 버전 태그에서 실행해야 합니다.'
+            exit 1
+          fi
+          name="${BASH_REMATCH[1]}"
+          build="${BASH_REMATCH[2]}"
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo '::error::main에 있는 커밋의 태그에서만 올릴 수 있습니다.'
+            exit 1
+          fi
+          {
+            echo "name=$name"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          test "$(xcodebuild -version | awk 'NR == 1 {print $2}')" = 27.3
+          # 실행기에 이 Xcode의 iOS 구성 요소가 없으면 빌드 대상을 찾지 못한다.
+          if ! xcrun simctl list runtimes | grep -qF 'iOS 27.3 '; then
+            xcodebuild -downloadPlatform iOS
+          fi
+
+      - name: Run unit tests
+        run: |
+          device="$(xcrun simctl list devices available --json |
+            jq -er '[.devices[][] | select(.name == "iPhone 17")][0].udid')"
+          xcodebuild test -quiet \
+            -project TabTurn.xcodeproj \
+            -scheme TabTurn \
+            -destination "id=$device" \
+            -only-testing:TabTurnTests \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
+
+  ios:
+    needs: [version, ci]
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          test "$(xcodebuild -version | awk 'NR == 1 {print $2}')" = 27.3
+          # 실행기에 이 Xcode의 iOS 구성 요소가 없으면 빌드 대상을 찾지 못한다.
+          if ! xcrun simctl list runtimes | grep -qF 'iOS 27.3 '; then
+            xcodebuild -downloadPlatform iOS
+          fi
+
+      # 여기까지는 키가 없다.
+      - name: Build unsigned archive
+        run: Scripts/archive.sh "$RUNNER_TEMP/Segno.xcarchive"
+
+      - name: Write App Store Connect key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          : "${ASC_KEY_ID:?}" "${ASC_KEY_P8:?}"
+          umask 077
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+
+      - name: Build signed IPA
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          ASC_KEY_PATH="$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" \
+            Scripts/export-ipa.sh "$RUNNER_TEMP/Segno.xcarchive" "$RUNNER_TEMP/Segno.ipa"
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/asc
+        run: |
+          xcrun altool --upload-app -f "$RUNNER_TEMP/Segno.ipa" \
+            --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+
+      - name: Remove App Store Connect key
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/asc"

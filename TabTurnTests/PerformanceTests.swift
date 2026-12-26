@@ -31,8 +31,7 @@ final class PerformanceTests: XCTestCase {
     }
 
     func testPedalAcrossARepeatNeverStartsPlayback() async throws {
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         book.changeMode(fixed: true)
@@ -74,8 +73,7 @@ final class PerformanceTests: XCTestCase {
         bindings[.volumeUp] = .next
         bindings[.volumeDown] = .previous
         bindings.volumeEnabled = true
-        let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
-        addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
+        let score = try await arrangedScore(.horizon)
         let book = Repertoire()
         book.open(score)
         defer { book.showLibrary() }
