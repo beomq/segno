@@ -494,11 +494,12 @@ final class BackingSession {
         guard !timingLoadFailed else { throw ScoreTimingError.unreadable }
         if isTab {
             if active?.id != track.id {
-                let bar = clock?.place(at: seconds).visit, speed = rate
+                // The bar one is at goes along. At the start of the score alone, a recording begins with its intro.
+                let bar = clock.flatMap { seconds >= $0.starts[0] && !(scoreOnly && seconds == 0) ? $0.place(at: seconds).visit : nil }, speed = rate
                 try select(timed(track))
                 followingSaved = clock != nil
                 if rates.contains(speed) { rate = speed }
-                if let clock, let bar, bar > 0 { seek(clock.starts[bar]) }
+                if let clock, let bar { seek(clock.starts[bar]) }
             }
             if track.videoID != nil { startVideoSetup() }
             return

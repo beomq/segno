@@ -286,6 +286,38 @@ final class TabReaderTests: XCTestCase {
         XCTAssertEqual(session.tapBar, 4, "Then the lines go on")
     }
 
+    @MainActor func testAnotherRecordingGoesOnAtTheSameBarAlsoTheFirst() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        let first = try XCTUnwrap(session.active).id
+        session.update(time: 5, length: 40, running: false)
+        session.mark(bar: 0)
+        let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+        try TestTabs.silence(seconds: 40).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        try await session.addAudio(audio)
+        XCTAssertEqual(session.seconds, 0, "A recording that is not matched starts with its intro")
+        let second = try XCTUnwrap(session.active).id
+        func pick(_ id: UUID) throws { try session.selectForPlayback(XCTUnwrap(session.tracks.first { $0.id == id })) }
+        session.update(time: 8, length: 40, running: false)
+        session.mark(bar: 0)
+        for (track, start) in [(first, 5.0), (second, 8), (first, 5)] {
+            try pick(track)
+            XCTAssertEqual(session.seconds, start, accuracy: 1e-9)
+            XCTAssertEqual(session.clock?.place(at: session.seconds).visit, 0)
+        }
+        session.seek(7)
+        try pick(second)
+        XCTAssertEqual(session.seconds, 10, accuracy: 1e-9)
+        session.seek(3)
+        try pick(first)
+        XCTAssertEqual(session.seconds, 0, "Before the music nothing is held")
+        session.stopReference()
+        session.seek(0)
+        try pick(first)
+        XCTAssertEqual(session.seconds, 0, "From the start of the score alone one hears the intro")
+    }
+
     @MainActor func testMarksThatNoMusicCouldFollowGiveWayToTheNewest() async throws {
         let session = try await along()
         defer { session.disconnect() }
