@@ -178,7 +178,7 @@ final class Repertoire {
         guard selection == nil, !loading else { return }
         operation = localized("Loading scores")
         listFailure = nil
-        defer { operation = nil }
+        defer { operation = nil; hasReadShelf = true }
         do {
             scores = try await ScoreLibrary.shared.list()
             #if DEBUG && targetEnvironment(simulator)
@@ -209,12 +209,40 @@ final class Repertoire {
     }
     #endif
 
+    /// Files other apps have handed over, in the order they came.
+    private var received: [URL] = []
+    private var hasReadShelf = false
+    /// They wait for the shelf to be read and for whatever is being edited or asked.
+    var canTakeFile: Bool { !received.isEmpty && hasReadShelf && isReading && !choosingPart }
+
+    func receive(_ url: URL) {
+        guard url.isFileURL else { return }
+        received.append(url)
+        takeNextFile()
+    }
+
+    /// iOS puts copies from other apps into this folder of the app.
+    static func isHandedOver(_ url: URL) -> Bool {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        return url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.resolvingSymlinksInPath().path
+    }
+
+    func takeNextFile() {
+        guard canTakeFile else { return }
+        backing?.pause()
+        add(received.removeFirst())
+    }
+
     func add(_ url: URL, copyOf original: SavedScore? = nil, openAfterImport: Bool = true) {
         guard !loading else { return }
         let isTab = original == nil && TabFile.extensions.contains(url.pathExtension.lowercased())
         operation = isTab ? localized("Opening the tab") : original == nil ? localized("Importing PDF") : localized("Making a copy")
         Task {
-            defer { operation = nil }
+            defer {
+                operation = nil
+                // The library has its own copy now. A file one has picked is never touched.
+                if Self.isHandedOver(url) { try? FileManager.default.removeItem(at: url) }
+            }
             do {
                 let score = isTab ? try await ScoreLibrary.shared.importTab(from: url)
                     : try await ScoreLibrary.shared.importPDF(from: url, copyOf: original)

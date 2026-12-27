@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 import XCTest
 @testable import TabTurn
 
@@ -392,6 +393,50 @@ final class TabReaderTests: XCTestCase {
         XCTAssertEqual(track.bars(in: [0, 1, 2]), nil, "Marks whose bars are gone go too")
         track.barOrder = nil
         XCTAssertEqual(track.bars(in: [0, 1, 2, 1, 2, 3, 3, 4]), [3: 10, 6: 20, 7: 30])
+    }
+
+    func testOtherAppsAreToldWhichFilesOpenHere() throws {
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        let types = try XCTUnwrap(info["CFBundleDocumentTypes"] as? [[String: Any]]).flatMap { $0["LSItemContentTypes"] as? [String] ?? [] }
+        for name in TabFile.extensions + ["pdf"] {
+            XCTAssertTrue(types.contains(try XCTUnwrap(UTType(filenameExtension: name)).identifier), name)
+        }
+        XCTAssertEqual(info["LSSupportsOpeningDocumentsInPlace"] as? Bool, false, "They are handed over as copies")
+    }
+
+    /// Files from another app may come before the shelf is read, while one plays, and several at once.
+    @MainActor func testFilesFromOtherAppsWaitForTheirTurnAndOpen() async throws {
+        let inbox = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appending(path: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let before = try await imported(TestTabs.bass51, as: "before.gp5")
+        let names = ["\(UUID()).gp", "\(UUID()).gp5", "\(UUID()).gp"], files = names.map { inbox.appending(path: $0) }
+        try TestTabs.song.write(to: files[0]); try TestTabs.bass50.write(to: files[1]); try Data("PK broken".utf8).write(to: files[2])
+        let book = Repertoire()
+        func settle(_ said: String, _ done: () -> Bool) async throws {
+            let end = ContinuousClock.now + .seconds(20)
+            while !done() { guard ContinuousClock.now < end else { return XCTFail(said) }; book.takeNextFile(); await Task.yield() }
+        }
+        book.receive(files[0])
+        XCTAssertNil(book.selection, "The shelf comes first")
+        await book.loadScores()
+        try await settle("cold") { book.selection != nil }
+        XCTAssertTrue(book.scores.contains { $0.id == before.id }, "The shelf is whole")
+        let first = try XCTUnwrap(book.selection)
+        XCTAssertNotNil(book.tune)
+        try XCTUnwrap(book.backing).togglePlay()
+
+        book.receive(files[1])
+        book.receive(files[2])
+        try await settle("while playing") { book.selection != nil && book.selection?.id != first.id }
+        XCTAssertEqual(book.backing?.playing, false)
+        let second = try XCTUnwrap(book.selection)
+        try await settle("the damaged one") { book.error != nil }
+        XCTAssertEqual(book.selection?.id, second.id, "A file that can not be read leaves the open score alone")
+        for file in files { XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "The copy handed over is not kept twice") }
+        XCTAssertTrue(Repertoire.isHandedOver(files[0]))
+        XCTAssertFalse(Repertoire.isHandedOver(URL.temporaryDirectory.appending(path: "Inbox/song.gp")), "A folder of that name elsewhere belongs to the player")
+        book.showLibrary()
+        for score in [first, second] { try await ScoreLibrary.shared.remove(score) }
     }
 
     @MainActor func testAnotherPartKeepsThePlaceAndItsChoiceIsSaved() async throws {

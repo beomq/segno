@@ -107,6 +107,15 @@ struct Reader: View {
             if !youTubeAllowed, book.backing?.active?.videoID != nil { book.backing?.stopReference() }
         }
         .task(id: book.backing?.audioIdentity) { await book.backing?.observeAudio() }
+        .onOpenURL { url in
+            guard !previewing else { return }
+            choosingBacking = false
+            showingTiming = false
+            showingCopy = false
+            showingSettings = false
+            book.receive(url)
+        }
+        .onChange(of: book.canTakeFile) { book.takeNextFile() }
         .fileImporter(isPresented: $book.choosingFile, allowedContentTypes: [.pdf] + TabFile.extensions.compactMap { UTType(filenameExtension: $0) }) { result in
             switch result {
             case .success(let url): book.add(url)
