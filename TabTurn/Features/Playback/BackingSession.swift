@@ -1186,5 +1186,8 @@ final class BackingSession {
         } else { loopStart = seconds }
     }
 
-    func clearLoop() { loopStart = nil; loopEnd = nil }
+    func clearLoop() { restoreLoop(from: nil, to: nil) }
+
+    /// An editor that is cancelled gives back the ends it was opened with.
+    func restoreLoop(from start: Double?, to end: Double?) { loopStart = start; loopEnd = end }
 }

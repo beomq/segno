@@ -66,6 +66,7 @@ struct TimingEditor: View {
     let session: BackingSession
     @State private var track: BackingTrack
     @State private var original: BackingTrack
+    @State private var loop: (start: Double?, end: Double?)
     @Environment(\.dismiss) private var dismiss
     @State private var error: String?
     @State private var reset = false
@@ -78,6 +79,7 @@ struct TimingEditor: View {
         self.session = session
         _track = State(initialValue: track)
         _original = State(initialValue: track)
+        _loop = State(initialValue: (session.loopStart, session.loopEnd))
     }
 
     var body: some View {
@@ -135,7 +137,7 @@ struct TimingEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .persistentSheetActions()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(localized("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(localized("Cancel")) { session.restoreLoop(from: loop.start, to: loop.end); dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(localized("Save")) {
                         guard session.active == original else {

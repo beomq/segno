@@ -86,6 +86,39 @@ final class ScorePracticeTests: XCTestCase {
         shot("marked-\(language)")
     }
 
+    func testCancelGivesBackTheLoopTheEditorWasOpenedWith() throws {
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        let options = app.buttons["backingOptions"], mark = app.buttons["markBackingLoop"], clear = app.buttons["clearBackingLoop"]
+        func openLoop() {
+            XCTAssertTrue(options.waitForExistence(timeout: 5))
+            options.tap()
+            let loop = app.buttons.matching(NSPredicate(format: "label CONTAINS '구간 반복'")).firstMatch, form = app.collectionViews.firstMatch
+            XCTAssertTrue(form.waitForExistence(timeout: 4))
+            for _ in 0..<4 where !loop.exists || !loop.isHittable { form.swipeUp() }
+            loop.tap()
+            for _ in 0..<3 where !mark.exists || !mark.isHittable { form.swipeUp() }
+        }
+        openLoop()
+        XCTAssertTrue(mark.label.contains("A"), mark.label)
+        mark.tap()
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        app.buttons["취소"].tap()
+        openLoop()
+        XCTAssertFalse(clear.exists, "Nothing was kept")
+        XCTAssertTrue(mark.label.contains("A"), mark.label)
+        // What was saved stays, also after a later cancel.
+        mark.tap()
+        app.buttons["saveTiming"].tap()
+        openLoop()
+        clear.tap()
+        app.buttons["취소"].tap()
+        openLoop()
+        XCTAssertTrue(clear.exists)
+    }
+
     func testFullScreenShowsOnlyTheTimeToAnActualTurn() throws {
         try openBlankScore("ko")
         app.buttons["backing"].tap()
