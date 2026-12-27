@@ -36,6 +36,20 @@ struct BackingTrack: Codable, Identifiable, Equatable {
     var method: RecordingMethod?
     /// For a tab: the seconds of this recording at which bars begin, counted as they are played.
     var bars: [Int: Double]?
+    /// The bars of the file in the order they were played when those marks were made.
+    var barOrder: [Int]?
+
+    /// The marks counted in another order. Each stays with its bar and with the time that bar comes round; one whose bar is gone goes too.
+    func bars(in order: [Int]) -> [Int: Double]? {
+        guard let bars else { return nil }
+        func turns(_ order: [Int]) -> [[Int]] {
+            var heard: [Int: Int] = [:]
+            return order.map { bar in heard[bar, default: 0] += 1; return [bar, heard[bar]!] }
+        }
+        let before = turns(barOrder ?? order), places = Dictionary(zip(turns(order), order.indices)) { first, _ in first }
+        let moved = bars.compactMap { place, time in before.indices.contains(place) ? places[before[place]].map { ($0, time) } : nil }
+        return moved.isEmpty ? nil : Dictionary(moved) { first, _ in first }
+    }
     var recordingMethod: RecordingMethod {
         if usesLegacyTiming { return .screen }
         return method ?? (rowTiming?.guide?.firstEnd != nil ? .firstLine : .screen)

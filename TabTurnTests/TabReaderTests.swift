@@ -96,7 +96,7 @@ final class TabReaderTests: XCTestCase {
         let listed = try await ScoreLibrary.shared.list()
         XCTAssertTrue(listed.contains(score))
         XCTAssertTrue(FileManager.default.fileExists(atPath: score.coverURL.path))
-        XCTAssertEqual(try Data(contentsOf: score.tuneURL.deletingLastPathComponent().appending(path: "source.gp")), TestTabs.bass51)
+        XCTAssertEqual(try Data(contentsOf: score.sourceURL), TestTabs.bass51)
 
         let book = Repertoire()
         defer { book.showLibrary() }
@@ -326,6 +326,40 @@ final class TabReaderTests: XCTestCase {
         session.pause()
         session.update(time: 9, length: 9, running: false)
         XCTAssertFalse(session.playing, "Who has paused stays paused")
+    }
+
+    /// An earlier version unfolded these repeats into eight bars. Opening what it had stored ended the app.
+    @MainActor func testATabStoredByAnEarlierReadingOpensAndKeepsItsMarks() async throws {
+        let signs = ["<Repeat start=\"true\" end=\"false\" count=\"0\"/>", "<Repeat start=\"true\" end=\"false\" count=\"0\"/>",
+                     "<Repeat start=\"false\" end=\"true\" count=\"2\"/>", "<Repeat start=\"false\" end=\"true\" count=\"2\"/>", ""]
+        var score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", signs: signs)), as: "nested.gp")
+        XCTAssertEqual(score.rowSlices?.count, 13)
+        score.rowSlices = Array(try XCTUnwrap(score.rowSlices).prefix(8))
+        score.tab = TabPart(track: 7, words: 9)
+        var track = BackingTrack(name: "Song", source: .youtube("M7lc1UVf-VE"))
+        track.bars = [0: 10, 6: 24]
+        try BackingStore(score: score).save([track])
+
+        let book = Repertoire(scores: [score])
+        defer { book.showLibrary() }
+        book.open(score)
+        XCTAssertNil(book.error)
+        XCTAssertEqual(book.selection?.rowSlices?.count, 13)
+        XCTAssertEqual(book.selection?.tab, TabPart(track: 0, words: nil))
+        for size in windows { XCTAssertEqual(book.layout(for: size).pages.last?.visibleEnd, 13) }
+        // Nobody knows which bar the seventh was. Before the first repeat every reading counts alike.
+        XCTAssertEqual(book.backing?.tracks.first?.bars, [0: 10])
+        XCTAssertEqual(try BackingStore(score: score).load().first?.bars, [0: 10])
+    }
+
+    func testMarksGoWithTheirBarsWhenTheOrderIsReadAnew() {
+        var track = BackingTrack(name: "Song", source: .youtube("M7lc1UVf-VE"))
+        track.bars = [3: 10, 6: 20, 7: 30, 9: 40]
+        track.barOrder = [0, 1, 2, 1, 2, 3, 3, 4, 5]
+        XCTAssertEqual(track.bars(in: [0, 1, 2, 1, 2, 3, 0, 1, 2, 1, 2, 3, 4]), [3: 10, 11: 20, 12: 30], "The second time through bar 4 stays the second")
+        XCTAssertEqual(track.bars(in: [0, 1, 2]), nil, "Marks whose bars are gone go too")
+        track.barOrder = nil
+        XCTAssertEqual(track.bars(in: [0, 1, 2, 1, 2, 3, 3, 4]), [3: 10, 6: 20, 7: 30])
     }
 
     @MainActor func testAnotherPartKeepsThePlaceAndItsChoiceIsSaved() async throws {

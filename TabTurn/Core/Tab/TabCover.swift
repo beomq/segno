@@ -20,6 +20,17 @@ enum TabCover {
         return data as Data
     }
 
+    /// Fits a stored score to what its file says now. True when its bars had to be counted anew.
+    static func fit(_ score: inout SavedScore, to tune: TabTune) -> Bool {
+        guard let part = score.tab, let first = tune.firstPlayable else { return false }
+        let track = tune.tracks.indices.contains(part.track) && tune.tracks[part.track].isPlayable ? part.track : first
+        score.tab = TabPart(track: track, words: part.words.flatMap { tune.tracks.indices.contains($0) ? $0 : nil })
+        let bars = bars(of: tune, track: track)
+        guard score.rowSlices?.count != bars.count else { return false }
+        score.rowSlices = bars
+        return true
+    }
+
     /// One place for every bar in playing order. The clock, a loop and a held turn count these.
     static func bars(of tune: TabTune, track: Int) -> [ScoreSlice] {
         tune.visits.map { visit in

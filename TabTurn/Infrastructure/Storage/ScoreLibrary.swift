@@ -6,8 +6,8 @@ extension SavedScore {
     var url: URL { Self.directory(for: id).appending(path: "score.pdf") }
     /// A small picture of the first page. The shelf shows this file instead of opening the PDF.
     var coverURL: URL { Self.directory(for: id).appending(path: "cover.jpg") }
-    /// The notes of a tab in the app's own form.
-    var tuneURL: URL { Self.directory(for: id).appending(path: "tab.json") }
+    /// The file a tab came from. It is read anew each time, so that nothing an earlier version made of it is left behind.
+    var sourceURL: URL { Self.directory(for: id).appending(path: "source.gp") }
 
     fileprivate static let root: URL = {
         let base = URL.applicationSupportDirectory
@@ -175,7 +175,7 @@ actor ScoreLibrary {
         try importPDF(from: source, copyOf: original, practice: nil)
     }
 
-    /// Reads a Guitar Pro file. The file itself is kept as it came, for what this version does not read.
+    /// Reads a Guitar Pro file and keeps it as it came.
     func importTab(from source: URL) throws -> SavedScore {
         let accessing = source.startAccessingSecurityScopedResource()
         defer { if accessing { source.stopAccessingSecurityScopedResource() } }
@@ -200,8 +200,7 @@ actor ScoreLibrary {
             score.tab = part
             score.lineScanVersion = SavedScore.currentLineScan
             try cover.write(to: score.url)
-            try JSONEncoder().encode(tune).write(to: score.tuneURL)
-            try data.write(to: directory.appending(path: "source.gp"))
+            try data.write(to: score.sourceURL)
             let (paper, _, document) = try inspect(score.url)
             score.paper = paper
             try validate(score, pageCount: paper.count)

@@ -116,13 +116,14 @@ final class Repertoire {
             error = localized("Can’t open the saved PDF. Import the original again.")
             return
         }
-        var notes: TabTune?
-        if let part = score.tab {
-            notes = try? JSONDecoder().decode(TabTune.self, from: Data(contentsOf: score.tuneURL))
-            guard notes?.tracks.indices.contains(part.track) == true else {
+        var score = score, notes: TabTune?, recounted = false
+        if score.tab != nil {
+            guard let tune = try? TabFile.read(Data(contentsOf: score.sourceURL)) else {
                 error = localized("Can’t open the saved tab. Import the file again.")
                 return
             }
+            recounted = TabCover.fit(&score, to: tune)
+            notes = tune
         }
         rememberPlace()
         showImportTip = false
@@ -135,7 +136,7 @@ final class Repertoire {
         paper = score.paper ?? (1...pdf.numberOfPages).compactMap { index in
             pdf.page(at: index).map { PageGeometry($0, song: score.arrangement) }
         }
-        arrange(score, preview: preview)
+        arrange(score, preview: preview, recounted: recounted)
         if !preview {
             let limit = score.arrangement?.lines.count ?? (useRows ? rows.count : importedPages.count)
             if let entry = places[score.id], (0..<limit).contains(entry) { position = entry }
@@ -146,10 +147,10 @@ final class Repertoire {
         }
     }
 
-    private func arrange(_ score: SavedScore, preview: Bool = false) {
+    private func arrange(_ score: SavedScore, preview: Bool = false, recounted: Bool = false) {
         packed = nil
         backing?.disconnect()
-        backing = BackingSession(score: score, preview: preview, clock: tune.map(TabClock.init))
+        backing = BackingSession(score: score, preview: preview, clock: tune.map(TabClock.init), recounted: recounted)
         if !preview { backing?.restoreScoreTiming() }
         selection = score
         if let arrangement = score.arrangement { fixedOptions = TurnOptions(song: arrangement, defaults: .standard) }

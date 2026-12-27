@@ -194,6 +194,8 @@ struct TabPart: Codable, Hashable, Sendable {
 /// The file's own beats as seconds: one start for every bar in playing order, and the end.
 struct TabClock: Equatable {
     private(set) var starts: [Double] = [0]
+    /// The bar of the file that is played at each place.
+    let order: [Int]
     /// Quarter notes in each bar.
     private var quarters: [Double] = []
     /// Only bars in which the tempo changes: (share of the time, share of the beats).
@@ -208,7 +210,9 @@ struct TabClock: Equatable {
             written.append(last)
             last = changes[bar]?.last?.value ?? last
         }
-        for (index, visit) in tune.visits.enumerated() {
+        let visits = tune.visits
+        order = visits.map(\.bar)
+        for (index, visit) in visits.enumerated() {
             var from = 0.0, seconds = 0.0, knots = [SIMD2(0.0, 0.0)], tempo = written[visit.bar]
             let length = tune.bars[visit.bar].length
             for change in changes[visit.bar] ?? [] {

@@ -98,7 +98,8 @@ final class BackingSession {
     /// The last report of a video, which comes only a few times a second.
     @ObservationIgnored private var videoSample: (instant: ContinuousClock.Instant, seconds: Double)?
 
-    init(score: SavedScore, preview: Bool = false, clock: TabClock? = nil, now: @escaping () -> ContinuousClock.Instant = { .now }) {
+    /// `recounted` says that the bars of a tab were stored in another order than its file gives now.
+    init(score: SavedScore, preview: Bool = false, clock: TabClock? = nil, recounted: Bool = false, now: @escaping () -> ContinuousClock.Instant = { .now }) {
         store = BackingStore(score: score)
         self.score = score
         fileClock = clock
@@ -110,8 +111,22 @@ final class BackingSession {
         rests = score.arrangement?.lines.map(\.rests) ?? (score.rowSlices ?? score.slices).map { $0.rests == true }
         if !preview {
             loadTracks()
+            if let clock { countMarks(in: clock.order, recounted: recounted) }
             loadScoreTiming()
         }
+    }
+
+    private func countMarks(in order: [Int], recounted: Bool) {
+        var updated = tracks
+        for index in updated.indices where updated[index].bars != nil && updated[index].barOrder != order {
+            // Marks without an order come from a version that did not write it. Up to the first repeat all count alike.
+            if recounted, updated[index].barOrder == nil { updated[index].barOrder = order.indices.prefix { order[$0] == $0 }.map { $0 } }
+            updated[index].bars = updated[index].bars(in: order)
+            updated[index].barOrder = updated[index].bars == nil ? nil : order
+        }
+        guard updated != tracks else { return }
+        tracks = updated
+        do { try store.save(updated) } catch { message = error.localizedDescription }
     }
 
     private func loadScoreTiming() {
@@ -180,6 +195,7 @@ final class BackingSession {
         var updated = tracks, bars = updated[index].bars ?? [:]
         change(&bars)
         updated[index].bars = bars.isEmpty ? nil : bars
+        updated[index].barOrder = bars.isEmpty ? nil : fileClock?.order
         do {
             try checkStore()
             try store.save(updated)
