@@ -52,6 +52,31 @@ final class TabFileTests: XCTestCase {
         XCTAssertLessThan(clock.place(at: 9999).part, 1)
     }
 
+    /// TuxGuitar 2.1.1 plays this as 120, 120, 60, 120, 60, 120. A bar keeps the tempo of its place.
+    func testABarPlayedAgainHasTheTempoOfItsPlace() {
+        var tune = TabTune()
+        tune.bars = [.init(), .init(startsRepeat: true), .init(repeats: 2), .init()]
+        tune.tempos = [.init(bar: 0, place: 0, value: 120), .init(bar: 2, place: 0, value: 60), .init(bar: 3, place: 0, value: 120)]
+        XCTAssertEqual(TabClock(tune).starts, [0, 2, 4, 8, 10, 14, 16])
+    }
+
+    func testAPickupBarIsAsLongAsItsNotes() throws {
+        func tune(_ pickup: String) throws -> TabTune {
+            var file = TestTabs.score(tuning: "28 33 38 43", repeats: 4)
+            for (old, new) in [("<Automations>", "\(pickup)<Automations>"), ("<Bars>0</Bars>", "<Bars>1</Bars>"), ("<Bars><Bar id=\"0\">", "<Bars><Bar id=\"1\"><Voices>1</Voices></Bar><Bar id=\"0\">"),
+                               ("<Voices><Voice id=\"0\">", "<Voices><Voice id=\"1\"><Beats>1</Beats></Voice><Voice id=\"0\">"),
+                               ("<Beats><Beat id=\"0\">", "<Beats><Beat id=\"1\"><Rhythm ref=\"1\"/><Notes>0</Notes></Beat><Beat id=\"0\">"),
+                               ("<Rhythms>", "<Rhythms><Rhythm id=\"1\"><NoteValue>Quarter</NoteValue></Rhythm>")] {
+                file.replaceSubrange(try XCTUnwrap(file.range(of: old)), with: new)
+            }
+            return try TabFile.read(TestTabs.archive(file))
+        }
+        XCTAssertEqual(TabClock(try tune("<Anacrusis/>")).starts, [0, 0.5, 2.5, 4.5, 6.5])
+        XCTAssertEqual(TabClock(try tune("")).starts, [0, 2, 4, 6, 8], "A bar that is only not full keeps its time")
+        let paper = TabPaper(try tune("<Anacrusis/>"), track: 0, words: nil, width: 390)
+        XCTAssertEqual(paper.places.filter { $0.visit == 0 }.map(\.to), [1])
+    }
+
     func testOneTapCarriesTheTempoOfTheFileAndMoreTapsCorrectIt() throws {
         var tune = TabTune()
         tune.bars = Array(repeating: .init(), count: 40)
@@ -100,7 +125,18 @@ final class TabFileTests: XCTestCase {
         }
         XCTAssertEqual(visits([(false, 0, []), (true, 0, []), (false, 3, []), (false, 0, [])]), [0, 1, 2, 1, 2, 1, 2, 3])
         XCTAssertEqual(visits([(true, 0, []), (false, 3, [1, 2]), (false, 0, [3]), (false, 0, [])]), [0, 1, 0, 1, 0, 2, 3])
-        XCTAssertEqual(visits([(false, 2, []), (false, 2, [])]), [0, 0, 1, 1], "A repeat without a start goes back to the last end")
+        // The examples of the Guitar Pro 8 manual, "Repeat Signs, Alternate Endings and Directions".
+        XCTAssertEqual(visits([(true, 0, []), (true, 2, []), (false, 3, [])]), [0, 1, 1, 2, 0, 1, 1, 2, 0, 1, 1, 2], "Nested")
+        XCTAssertEqual(visits([(true, 2, []), (false, 2, []), (false, 3, [])]), Array(repeating: [0, 0, 1, 0, 0, 1, 2], count: 3).flatMap(\.self), "Several ends for one start")
+        XCTAssertEqual(visits([(true, 0, []), (false, 2, [1]), (false, 0, [2])]), [0, 1, 0, 2])
+        XCTAssertEqual(visits([(true, 0, []), (false, 4, [1, 3]), (false, 4, [2]), (false, 0, [4])]), [0, 1, 0, 2, 0, 1, 0, 3])
+        XCTAssertEqual(visits([(true, 0, []), (false, 0, [1]), (false, 2, []), (false, 0, [2])]), [0, 1, 2, 0, 3], "An ending goes on over the bars after it")
+        // Guitar Pro 8 exports five bars for this one (alphaTab issue 2885).
+        XCTAssertEqual(visits([(true, 0, []), (false, 2, [1]), (false, 2, [2]), (false, 0, [])]), [0, 1, 0, 2, 3])
+        XCTAssertEqual(visits([(true, 0, []), (true, 0, []), (false, 2, []), (false, 2, []), (false, 0, [])]), [0, 1, 2, 1, 2, 3, 0, 1, 2, 1, 2, 3, 4])
+        XCTAssertEqual(visits([(true, 2, []), (false, 0, []), (true, 2, []), (false, 0, [])]), [0, 0, 1, 2, 2, 3])
+        XCTAssertEqual(visits([(true, 0, []), (false, 2, [1]), (false, 0, [2]), (false, 0, []), (false, 2, []), (false, 0, [])]), [0, 1, 0, 2, 3, 4, 5], "The second ending goes on to the next sign")
+        XCTAssertEqual(visits([(true, 0, [9]), (true, 0, [9]), (false, 32, []), (false, 32, [])]), [0, 1, 2, 3], "Endings nobody reaches within each other")
         XCTAssertEqual(visits([(true, 0, []), (false, 0, [])]), [0, 1])
         XCTAssertEqual(visits([(false, 0, [2]), (false, 0, [3])]), [0, 1], "Endings nobody reaches are played as they stand")
         XCTAssertLessThanOrEqual(visits(Array(repeating: (true, 32, []), count: 4096)).count, 4096)

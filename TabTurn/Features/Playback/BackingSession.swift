@@ -151,17 +151,29 @@ final class BackingSession {
         return result
     }
 
-    /// The player heard this bar begin. A newer mark wins over those it contradicts.
+    /// The player heard this bar begin. A newer mark wins over those it contradicts: music between two marks
+    /// that would have to run at more than twice or less than half the tempo of the file.
     func mark(bar visit: Int) {
-        guard isTab, !scoreOnly, score.rowSlices?.indices.contains(visit) == true else { return }
-        let time = liveSeconds
+        guard let fileClock, !scoreOnly, score.rowSlices?.indices.contains(visit) == true else { return }
+        let time = liveSeconds, instant = now()
+        if let lastTap, let clock {
+            // A finger that bounces taps twice, on the wall and in the music.
+            let half = clock.beat(at: lastTap.seconds) / 2
+            if abs(time - lastTap.seconds) < half, elapsed(since: lastTap.instant) * rate < half { return }
+        }
+        lastTap = (instant, time)
         rewriteBars { bars in
-            bars = bars.filter { $0.key < visit && $0.value < time || $0.key > visit && $0.value > time }
+            bars = bars.filter { other, heard in
+                other != visit && 0.5...2 ~= (time - heard) / (fileClock.starts[visit] - fileClock.starts[other])
+            }
             bars[visit] = time
         }
     }
 
-    func clearBars() { rewriteBars { $0 = [:] } }
+    func clearBars() {
+        lastTap = nil
+        rewriteBars { $0 = [:] }
+    }
 
     private func rewriteBars(_ change: (inout [Int: Double]) -> Void) {
         guard let index = tracks.firstIndex(where: { $0.id == active?.id }) else { return }
@@ -179,11 +191,17 @@ final class BackingSession {
         follow(seconds, force: true)
     }
 
-    /// The bar one is likely to mark next: the first, then each new line.
-    func nextBar(lines: [Int]) -> Int {
-        // The highlighted bar changes once a bar. The seconds would redraw the button all the time.
-        guard clock != nil, let highlightedVisit else { return 0 }
-        return lines.first { $0 > highlightedVisit } ?? lines.last ?? 0
+    /// The first bars of the lines on paper.
+    @ObservationIgnored var lines: [Int] = [] { didSet { if lines != oldValue { updateTapBar() } } }
+    /// What a tap means now: the nearest first beat of a line, or of a bar marked before, so that a late tap
+    /// or a second one corrects its own.
+    private(set) var tapBar = 0
+    @ObservationIgnored private var lastTap: (instant: ContinuousClock.Instant, seconds: Double)?
+
+    private func updateTapBar() {
+        var bar = 0
+        if let clock { bar = (lines + (active?.bars ?? [:]).keys).filter { $0 < clock.starts.count }.min { abs(clock.starts[$0] - seconds) < abs(clock.starts[$1] - seconds) } ?? 0 }
+        if tapBar != bar { tapBar = bar }
     }
 
     /// Called by the actual reader, never by a preview, index search or import.
@@ -347,7 +365,10 @@ final class BackingSession {
                 visit = timedVisit(at: seconds)
             }
         }
+        // A recording may start before the music does.
+        if let clock, manualTurn == nil, seconds < clock.starts[0] { visit = nil }
         if visit != highlightedVisit { highlightedVisit = visit }
+        if isTab { updateTapBar() }
     }
 
     var timingStatus: String? {
@@ -676,6 +697,7 @@ final class BackingSession {
         manualTurn = nil
         pendingSeek = nil
         videoSample = nil
+        lastTap = nil
         rate = 1
         rates = []
         recording = false
@@ -1135,7 +1157,8 @@ final class BackingSession {
         if let clock {
             // Whole bars: a late tap must not make a loop that limps.
             let bar = clock.place(at: seconds).visit
-            guard let start = loopStart, start <= clock.starts[bar] else { loopStart = clock.starts[bar]; return }
+            let from = max(0, clock.starts[bar])
+            guard let start = loopStart, start <= from else { loopStart = from; return }
             loopEnd = clock.starts[bar + 1]
             seek(start)
             return

@@ -17,7 +17,9 @@ struct TabTune: Codable, Equatable, Sendable {
     }
     struct Bar: Codable, Equatable, Sendable {
         var beats = 4, unit = 4, startsRepeat = false, repeats = 0, endings: Set<Int> = []
-        var length: Double { Double(beats) * 4 / Double(unit) }
+        /// A pick-up bar is as long as what is played in it.
+        var pickup: Double?
+        var length: Double { pickup ?? Double(beats) * 4 / Double(unit) }
         var isValid: Bool { 1...64 ~= beats && [1, 2, 4, 8, 16, 32, 64].contains(unit) }
     }
     struct Track: Codable, Equatable, Sendable {
@@ -112,25 +114,74 @@ struct TabTune: Codable, Equatable, Sendable {
 
     struct Visit: Equatable { let bar: Int, pass: Int }
 
-    /// Bars in playing order. A broken repeat plays straight on.
+    /// Bars in playing order, by the rules in the manual of Guitar Pro 8: repeats may lie within each other,
+    /// several ends may lead back to one start, and an ending goes on over the bars after it.
     var visits: [Visit] {
-        var played: [Visit] = [], start = 0, pass = 1, bar = 0, turned = -1
-        while bar < bars.count, played.count < 4096 {
-            let info = bars[bar]
-            if info.startsRepeat, start != bar { start = bar; pass = 1 }
-            if info.endings.isEmpty || info.endings.contains(pass) {
-                // Past the last sign that sent us back, the music is played for the first time again.
-                played.append(.init(bar: bar, pass: bar > turned && info.endings.isEmpty ? 1 : pass))
+        let (repeats, owner) = sections
+        var open: [Section] = [], played: [Visit] = [], heard = [Int](repeating: 0, count: bars.count), bar = 0, steps = 0
+        while bar < bars.count, played.count < 4096, steps < 200_000 {
+            steps += 1
+            let info = bars[bar], own = repeats[owner[bar]]
+            if own.start == bar, !own.ends.isEmpty, open.last?.start != bar, open.last?.isHeard ?? true { open.append(own) }
+            if !info.endings.isEmpty, open.last?.start == own.start { open[open.count - 1].ending = info.endings }
+            let isHeard = open.last?.isHeard ?? true
+            if isHeard {
+                heard[bar] += 1
+                let passes = info.endings.sorted()
+                played.append(.init(bar: bar, pass: passes.isEmpty ? heard[bar] : passes[min(heard[bar], passes.count) - 1]))
             }
-            if info.repeats > 1, info.endings.isEmpty || info.endings.contains(pass) {
-                if pass < info.repeats { pass += 1; turned = max(turned, bar); bar = start; continue }
-                start = bar + 1
-                pass = 1
+            if let end = open.last?.ends.firstIndex(of: bar) {
+                if open[open.count - 1].goesBack(from: end, times: info.repeats, isHeard: isHeard) { bar = own.start; continue }
+                if end == own.ends.count - 1 { open.removeLast() }
             }
             bar += 1
         }
         // Endings that no pass ever reaches leave nothing. Then the bars are played as they stand.
         return played.isEmpty ? bars.indices.map { .init(bar: $0, pass: 1) } : played
+    }
+
+    /// A start and the ends that lead back to it.
+    private struct Section {
+        let start: Int
+        var ends: [Int] = [], hasEndings = false
+        var ending: Set<Int> = []
+        private var pass = 1, turns: [Int: Int] = [:]
+        init(start: Int) { self.start = start }
+        var isHeard: Bool { ending.isEmpty || ending.contains(pass) }
+
+        mutating func goesBack(from end: Int, times: Int, isHeard: Bool) -> Bool {
+            if hasEndings {
+                // Files may carry the sign on the last ending alone. It then counts on every pass.
+                guard isHeard || end == ends.count - 1, pass < times else { return false }
+                pass += 1
+            } else {
+                guard turns[end, default: 1] < times else { return false }
+                turns[end, default: 1] += 1
+                for earlier in 0..<end { turns[earlier] = nil }
+            }
+            ending = []
+            return true
+        }
+    }
+
+    /// All repeats, and for each bar the one it belongs to. The piece begins as if with a start sign.
+    private var sections: (all: [Section], owner: [Int]) {
+        var all = [Section(start: 0)], owner: [Int] = [], open: [Int] = [], current = 0
+        for (index, bar) in bars.enumerated() {
+            if bar.startsRepeat {
+                if !all[current].ends.isEmpty, open.last == current { open.removeLast() }
+                all.append(Section(start: index))
+                current = all.count - 1
+                open.append(current)
+            }
+            owner.append(current)
+            if !bar.endings.isEmpty { all[current].hasEndings = true }
+            guard bar.repeats > 1 else { continue }
+            all[current].ends.append(index)
+            // Within another repeat one end closes it. On its own it may have more of them.
+            if open.count > 1 { open.removeLast(); current = open[open.count - 1] }
+        }
+        return (all, owner)
     }
 }
 
@@ -143,15 +194,22 @@ struct TabPart: Codable, Hashable, Sendable {
 /// The file's own beats as seconds: one start for every bar in playing order, and the end.
 struct TabClock: Equatable {
     private(set) var starts: [Double] = [0]
+    /// Quarter notes in each bar.
+    private var quarters: [Double] = []
     /// Only bars in which the tempo changes: (share of the time, share of the beats).
     private var bends: [Int: [SIMD2<Double>]] = [:]
     var end: Double { starts[starts.count - 1] }
 
     init(_ tune: TabTune) {
         let changes = Dictionary(grouping: tune.tempos, by: \.bar).mapValues { $0.sorted { $0.place < $1.place } }
-        var tempo = changes[0]?.first?.value ?? TabTune.usualTempo
+        // A bar played again has the tempo of its place, not the one the music had come to. TuxGuitar plays it so.
+        var written: [Double] = [], last = changes[0]?.first?.value ?? TabTune.usualTempo
+        for bar in tune.bars.indices {
+            written.append(last)
+            last = changes[bar]?.last?.value ?? last
+        }
         for (index, visit) in tune.visits.enumerated() {
-            var from = 0.0, seconds = 0.0, knots = [SIMD2(0.0, 0.0)]
+            var from = 0.0, seconds = 0.0, knots = [SIMD2(0.0, 0.0)], tempo = written[visit.bar]
             let length = tune.bars[visit.bar].length
             for change in changes[visit.bar] ?? [] {
                 seconds += (change.place - from) * length * 60 / tempo
@@ -161,6 +219,7 @@ struct TabClock: Equatable {
             seconds += (1 - from) * length * 60 / tempo
             if knots.count > 1 { bends[index] = knots.map { SIMD2($0.x / seconds, $0.y) } + [SIMD2(1, 1)] }
             starts.append(end + seconds)
+            quarters.append(length)
         }
     }
 
@@ -185,6 +244,12 @@ struct TabClock: Equatable {
         return result
     }
     private static let telling = 30.0
+
+    /// Seconds of a quarter note in the bar that sounds at a moment.
+    func beat(at seconds: Double) -> Double {
+        let visit = place(at: seconds).visit
+        return (starts[visit + 1] - starts[visit]) / quarters[visit]
+    }
 
     /// The bar that sounds at a moment, and how much of its beats has passed (0..<1).
     func place(at seconds: Double) -> (visit: Int, part: Double) {

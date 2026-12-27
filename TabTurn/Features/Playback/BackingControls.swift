@@ -183,7 +183,7 @@ private struct MatchBarButton: View {
 
     var body: some View {
         let bars = paper.rows.flatMap(\.bars).map(\.number), names = names(bars)
-        let bar = min(chosen ?? session.nextBar(lines: paper.rows.map { $0.bars[0].visit }), bars.count - 1)
+        let bar = min(chosen ?? session.tapBar, bars.count - 1)
         HStack(spacing: 0) {
             Button { wheel = bar; choosing = true } label: {
                 Image(systemName: "chevron.up.chevron.down").font(.subheadline.bold()).frame(width: 30, height: 44).contentShape(Rectangle())
@@ -215,6 +215,7 @@ private struct MatchBarButton: View {
             }
             start(bar, named: names[bar]).accessibilityIdentifier("matchBar")
         }
+        .onChange(of: paper.rows.map { $0.bars[0].visit }, initial: true) { session.lines = $1 }
     }
 
     private func start(_ bar: Int, named name: String) -> some View {

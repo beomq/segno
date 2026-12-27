@@ -56,7 +56,7 @@ private final class Tree: NSObject, XMLParserDelegate {
     private static let most = 1_000_000, mostText = 1 << 20
     private static let tables: Set = ["Tracks", "MasterBars", "Bars", "Voices", "Beats", "Notes", "Rhythms", "Automations"]
     private static let wanted = tables.union([
-        "GPIF", "Score", "Title", "Artist", "MasterTrack", "Automation", "Type", "Value", "Bar", "Position", "Track", "Name", "InstrumentSet",
+        "GPIF", "Anacrusis", "Score", "Title", "Artist", "MasterTrack", "Automation", "Type", "Value", "Bar", "Position", "Track", "Name", "InstrumentSet",
         "Staves", "Staff", "Properties", "Property", "Pitches", "String", "Fret", "Lyrics", "Line", "Text", "Offset", "MasterBar", "Time", "Repeat",
         "AlternateEndings", "Directions", "Jump", "Voice", "Beat", "GraceNotes", "Rhythm", "Note", "Tie", "NoteValue", "AugmentationDot", "PrimaryTuplet",
     ])
@@ -133,7 +133,7 @@ enum GuitarProArchive {
                 bar.startsRepeat = mark.attributes["start"] == "true"
                 if mark.attributes["end"] == "true" { bar.repeats = min(32, max(2, Int(mark.attributes["count"] ?? "2") ?? 2)) }
             }
-            bar.endings = Set(master["AlternateEndings"]?.words ?? [])
+            bar.endings = Set((master["AlternateEndings"]?.words ?? []).filter { 1...32 ~= $0 })
             if master["Directions"]?["Jump"] != nil { tune.hasJumps = true }
             tune.bars.append(bar)
         }
@@ -195,6 +195,10 @@ enum GuitarProArchive {
                 }
             }
             tune.tracks.append(part)
+        }
+        if root["MasterTrack"]?["Anacrusis"] != nil {
+            let length = tune.tracks.map { $0.bars[0].reduce(0) { $0 + $1.length } }.max() ?? 0
+            if length > 0, length < tune.bars[0].length - 1e-6 { tune.bars[0].pickup = length }
         }
         guard tune.tracks.contains(where: \.isPlayable) else { throw TabFileError.noStrings }
         return tune

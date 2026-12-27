@@ -150,7 +150,8 @@ final class TabReaderTests: XCTestCase {
         now = now.advanced(by: .seconds(60))
         XCTAssertEqual(clock.place(at: session.liveSeconds).visit, 2, "Nothing beyond the loop lights up")
         session.tick()
-        XCTAssertEqual(session.seconds, clock.starts[1])
+        let round = clock.starts[3] - clock.starts[1]
+        XCTAssertEqual(session.seconds, clock.starts[1] + 60.0.truncatingRemainder(dividingBy: round), accuracy: 1e-6, "Round and round without falling behind")
         XCTAssertTrue(session.playing)
         session.clearLoop()
         now = now.advanced(by: .seconds(60))
@@ -196,14 +197,15 @@ final class TabReaderTests: XCTestCase {
         XCTAssertNil(session.clock, "Nothing lights up before the first tap")
         XCTAssertNil(session.highlightedVisit)
         XCTAssertFalse(session.followingSaved)
-        XCTAssertEqual(session.nextBar(lines: [0, 3]), 0)
+        session.lines = [0, 3]
+        XCTAssertEqual(session.tapBar, 0)
 
         session.update(time: 9, length: 40, running: false)
         session.mark(bar: 1)
         XCTAssertTrue(session.followingSaved)
         XCTAssertEqual(try XCTUnwrap(session.clock).starts[1], 9, accuracy: 1e-9)
         XCTAssertEqual(session.page, 1)
-        XCTAssertEqual(session.nextBar(lines: [0, 3]), 3)
+        XCTAssertEqual(session.tapBar, 1, "The bar just tapped, until the next line is nearer")
         session.update(time: 9 + file.starts[2] + 0.01, length: 40, running: false)
         XCTAssertEqual(session.page, 3, "The page turns by the tempo of the file")
 
@@ -232,6 +234,98 @@ final class TabReaderTests: XCTestCase {
         session.clearBars()
         XCTAssertNil(session.clock)
         XCTAssertNil(session.tracks.first?.bars)
+    }
+
+    /// Sixteen bars of two seconds, two on each line, and a silent recording.
+    @MainActor private func along(_ seconds: Double = 40) async throws -> BackingSession {
+        let data = TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16))
+        let score = try await imported(data, as: "along.gp")
+        let session = BackingSession(score: score, clock: TabClock(try TabFile.read(data)))
+        session.restoreScoreTiming()
+        let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+        try TestTabs.silence(seconds: Int(seconds)).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        try await session.addAudio(audio)
+        session.configure(entries: Array(0..<16), retained: Array(repeating: 0, count: 16), responsive: true)
+        session.lines = Array(stride(from: 0, to: 16, by: 2))
+        session.update(time: 0, length: seconds, running: false)
+        return session
+    }
+
+    @MainActor func testATapMeansTheNearestLineAndTwoAtOnceAreOne() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        func tap(_ time: Double) { session.update(time: time, length: 40, running: false); session.mark(bar: session.tapBar) }
+        tap(6)
+        tap(6.15)
+        XCTAssertEqual(session.active?.bars, [0: 6], "A finger that bounces")
+        session.mark(bar: session.tapBar)
+        XCTAssertEqual(session.active?.bars, [0: 6], "Resting and tapping again")
+        tap(6.25 + 0.3)
+        XCTAssertEqual(session.active?.bars, [0: 6.55], "A second try corrects its own line")
+        tap(6.55 + 4 + 0.2)
+        XCTAssertEqual(session.active?.bars, [0: 6.55, 2: 10.75], "A late tap keeps its line")
+        XCTAssertEqual(session.clock?.starts[2], 10.75)
+        tap(6.55 + 8 - 0.3)
+        XCTAssertEqual(session.active?.bars?[4], 14.25, "An early one too")
+        session.update(time: 14.25 + 2.1, length: 40, running: false)
+        XCTAssertEqual(session.tapBar, 6)
+    }
+
+    /// Fifteen bars of rest: the first bar one hears may stand in the middle of a line.
+    @MainActor func testABarChosenWithinALineIsCorrectedByTheNextTap() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        session.update(time: 8, length: 40, running: false)
+        session.mark(bar: 3)
+        XCTAssertEqual(session.tapBar, 3)
+        session.update(time: 8.5 + 0.1, length: 40, running: false)
+        session.mark(bar: session.tapBar)
+        XCTAssertEqual(session.active?.bars, [3: 8.6])
+        session.update(time: 8.6 + 2.2, length: 40, running: false)
+        XCTAssertEqual(session.tapBar, 4, "Then the lines go on")
+    }
+
+    @MainActor func testMarksThatNoMusicCouldFollowGiveWayToTheNewest() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        session.update(time: 2, length: 40, running: false)
+        session.mark(bar: 0)
+        session.update(time: 5, length: 40, running: false)
+        session.mark(bar: 12)
+        XCTAssertEqual(session.active?.bars, [12: 5], "Twelve bars do not pass in three seconds")
+        session.update(time: 0.5, length: 40, running: false)
+        session.markLoop()
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(session.loopStart), 0)
+    }
+
+    @MainActor func testNoBarIsShownBeforeTheMusicBegins() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        session.update(time: 3.4, length: 40, running: false)
+        session.mark(bar: 0)
+        XCTAssertEqual(session.highlightedVisit, 0)
+        session.seek(0)
+        XCTAssertNil(session.highlightedVisit)
+        session.seek(3.4)
+        XCTAssertEqual(session.highlightedVisit, 0)
+    }
+
+    @MainActor func testALoopBeyondTheEndOfARecordingGoesBack() async throws {
+        let session = try await along(9)
+        defer { session.disconnect() }
+        session.mark(bar: 0)
+        for time in [4.1, 8.2] { session.update(time: time, length: 9, running: false); session.markLoop() }
+        XCTAssertEqual(session.loopEnd, 10)
+        for end in [9, 8.9] {
+            session.update(time: 8.5, length: 9, running: true)
+            session.update(time: end, length: 9, running: false)
+            XCTAssertTrue(session.playing)
+            XCTAssertEqual(session.seconds, 4)
+        }
+        session.pause()
+        session.update(time: 9, length: 9, running: false)
+        XCTAssertFalse(session.playing, "Who has paused stays paused")
     }
 
     @MainActor func testAnotherPartKeepsThePlaceAndItsChoiceIsSaved() async throws {

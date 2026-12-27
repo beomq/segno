@@ -143,12 +143,12 @@ enum TestTabs {
 
     /// One bar with one beat, named as often as asked.
     static func score(tuning: String, drums: Bool = false, repeats: Int = 1, directions: String = "", title: String = "One",
-                      tracks: Int = 1, beats: Int = 1, notes: Int = 1, tempo: String = "", more: String = "") -> String {
+                      tracks: Int = 1, beats: Int = 1, notes: Int = 1, tempo: String = "", more: String = "", signs: [String]? = nil) -> String {
         func named(_ count: Int) -> String { Array(repeating: "0", count: count).joined(separator: " ") }
         return """
         <GPIF><Score><Title>\(title)</Title></Score><MasterTrack><Tracks>0</Tracks><Automations>\(tempo)</Automations></MasterTrack>
         <Tracks>\(String(repeating: "<Track id=\"0\"><Name>Part</Name>\(drums ? "<InstrumentSet><Type>drumKit</Type></InstrumentSet>" : "")<Staves><Staff><Properties><Property name=\"Tuning\"><Pitches>\(tuning)</Pitches></Property></Properties></Staff></Staves></Track>", count: tracks))</Tracks>
-        <MasterBars>\(String(repeating: "<MasterBar><Time>4/4</Time>\(directions)<Bars>\(named(tracks))</Bars></MasterBar>", count: repeats))</MasterBars>
+        <MasterBars>\((signs ?? Array(repeating: directions, count: repeats)).map { "<MasterBar><Time>4/4</Time>\($0)<Bars>\(named(tracks))</Bars></MasterBar>" }.joined())</MasterBars>
         <Bars><Bar id="0"><Voices>0 -1 -1 -1</Voices></Bar></Bars><Voices><Voice id="0"><Beats>\(named(beats))</Beats></Voice></Voices>
         <Beats><Beat id="0"><Rhythm ref="0"/><Notes>\(named(notes))</Notes></Beat></Beats>\(more)
         <Notes><Note id="0"><Properties><Property name="String"><String>1</String></Property><Property name="Fret"><Fret>3</Fret></Property></Properties></Note></Notes>
