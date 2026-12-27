@@ -918,8 +918,12 @@ final class BackingSession {
         let reachedEnd = limit > 0 && time >= limit
         let wasPlaying = playing
         if playing != running { playing = running }
-        if let start = loopStart, let end = loopEnd, time >= end, running || (wasPlaying && reachedEnd) {
-            seek(start)
+        // The music may end before B: a short recording, or a last turn that was moved. Players stop a little before the length they told.
+        let end = min(loopEnd ?? .infinity, limit > 0 ? limit : .infinity)
+        let stopped = limit > 0 && !running && wasPlaying && time >= limit - 0.25
+        if let start = loopStart, loopEnd != nil, end - start > 0.25, stopped || (running && time >= end) {
+            // What went past B belongs to the next round, or the loop falls behind a recording that runs beside it.
+            seek(start + (running && seconds < end ? (time - end).truncatingRemainder(dividingBy: end - start) : 0))
             if !running { togglePlay() }
             return
         }
