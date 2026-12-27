@@ -242,6 +242,7 @@ final class Repertoire {
                 operation = nil
                 // The library has its own copy now. A file one has picked is never touched.
                 if Self.isHandedOver(url) { try? FileManager.default.removeItem(at: url) }
+                takeNextFile()
             }
             do {
                 let score = isTab ? try await ScoreLibrary.shared.importTab(from: url)

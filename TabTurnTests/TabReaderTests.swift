@@ -439,6 +439,28 @@ final class TabReaderTests: XCTestCase {
         for score in [first, second] { try await ScoreLibrary.shared.remove(score) }
     }
 
+    /// Two at once, and the same one twice: each becomes a score, as when they are picked one after the other.
+    @MainActor func testFilesHandedOverTogetherAllArrive() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let one = folder.appending(path: "one.gp5"), two = folder.appending(path: "two.gp5")
+        for file in [one, two] { try TestTabs.bass51.write(to: file) }
+        let book = Repertoire()
+        await book.loadScores()
+        let before = Set(book.scores.map(\.id))
+        for file in [one, two, one] { book.receive(file) }
+        let end = ContinuousClock.now + .seconds(20)
+        while book.scores.count < before.count + 3 || book.loading { guard ContinuousClock.now < end else { XCTFail("One was lost"); break }; await Task.yield() }
+        XCTAssertNil(book.error)
+        let arrived = book.scores.filter { !before.contains($0.id) }
+        XCTAssertEqual(arrived.count, 3)
+        XCTAssertEqual(book.selection?.id, arrived.first?.id, "The last one is open")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: one.path), "Files that are not copies of ours stay")
+        book.showLibrary()
+        for score in arrived { try await ScoreLibrary.shared.remove(score) }
+    }
+
     @MainActor func testAnotherPartKeepsThePlaceAndItsChoiceIsSaved() async throws {
         let score = try await imported(TestTabs.song, as: "song.gp")
         XCTAssertEqual(score.tab, TabPart(track: 0, words: 1))
