@@ -415,6 +415,71 @@ final class ScorePracticeTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '노래'")).firstMatch.waitForExistence(timeout: 4), "Cancel gives the words back")
     }
 
+    func testATabGoesOnAfterTheAppHasEndedAndBesideAnotherWithTheSameLines() throws {
+        continueAfterFailure = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tab = folder.appending(path: "song.gp"), audio = folder.appending(path: "Practice.wav")
+        try TestTabs.song.write(to: tab)
+        try TestTabs.silence(seconds: 60).write(to: audio)
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        let match = app.buttons["matchBar"], paper = app.descendants(matching: .any)["paper"]
+        func launchWithRecording() {
+            app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = tab.path
+            app.launchEnvironment["TABTURN_TEST_AUDIO"] = audio.path
+            app.launch()
+            XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 14))
+            app.buttons["practiceMedia"].tap()
+            let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).firstMatch
+            XCTAssertTrue(track.waitForExistence(timeout: 5))
+            track.tap()
+            XCTAssertTrue(match.waitForExistence(timeout: 5))
+        }
+        launchWithRecording()
+        match.tap()
+        XCTAssertEqual(paper.value as? String, "현재 1마디")
+        app.buttons["next"].tap()
+        wait(for: [expectation(for: NSPredicate(format: "value BEGINSWITH '현재' AND value != '현재 1마디'"), evaluatedWith: paper)], timeout: 5)
+        let left = try XCTUnwrap(paper.value as? String)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.springboard").wait(for: .runningForeground, timeout: 12))
+        XCTAssertNotEqual(app.state, .runningForeground)
+        app.terminate()
+
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = nil
+        app.launchEnvironment["TABTURN_TEST_AUDIO"] = nil
+        app.launch()
+        let score = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open.'")).firstMatch
+        XCTAssertTrue(score.waitForExistence(timeout: 14))
+        score.tap()
+        XCTAssertTrue(match.waitForExistence(timeout: 8), "The recording is chosen again")
+        XCTAssertEqual(paper.value as? String, left)
+        shot("goes-on")
+        app.terminate()
+
+        // A second copy has the same lines. What was chosen on its wheel is not meant for the first.
+        launchWithRecording()
+        app.buttons["chooseBar"].tap()
+        let wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 4))
+        wheel.adjust(toPickerWheelValue: "10마디")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(wheel.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(match.label, "10마디 시작")
+        for copy in 0..<2 where match.label == "10마디 시작" {
+            app.buttons["songs"].tap()
+            let entry = app.buttons.matching(NSPredicate(format: "label == '강을 따라'")).element(boundBy: copy)
+            XCTAssertTrue(entry.waitForExistence(timeout: 4))
+            entry.tap()
+            _ = entry.waitForNonExistence(timeout: 4)
+            _ = match.waitForExistence(timeout: 4)
+        }
+        XCTAssertEqual(paper.value as? String, left)
+        XCTAssertNotEqual(match.label, "10마디 시작")
+        shot("other-tab")
+    }
+
     func testOneTapMatchesARecordingToATab() throws {
         continueAfterFailure = false
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

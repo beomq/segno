@@ -73,7 +73,9 @@ struct BackingControls: View {
                 }
                 Spacer(minLength: 0)
                 if let paper, session.isTab {
+                    // Another tab may have the same lines. Its button starts afresh all the same.
                     MatchBarButton(session: session, paper: paper, scrubbing: scrub != nil, scheme: scheme)
+                        .id(ObjectIdentifier(session))
                     loopButton
                 } else {
                     MarkTurnButton(session: session, pageCount: pageCount, wide: wide,

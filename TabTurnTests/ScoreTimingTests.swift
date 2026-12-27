@@ -76,6 +76,31 @@ final class ScoreTimingTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: index), before)
     }
 
+    func testEveryMillisecondCountsWhereNoPlayerIs() async throws {
+        let score = try await importScore()
+        var now = ContinuousClock.now
+        let session = BackingSession(score: score, now: { now })
+        defer { session.disconnect() }
+        try session.useScoreClock()
+        session.configure(entries: [0, 2, 4, 6], retained: [0, 0, 1, 1], responsive: true)
+        session.togglePlay()
+        now = now.advanced(by: .milliseconds(4049))
+        session.tick()
+        now = now.advanced(by: .microseconds(1500))
+        session.recordNextTurn(pageCount: 4, wide: false)
+        XCTAssertEqual(try session.store.loadTiming()?.rows?.times, [2: 4.1])
+        session.pause()
+
+        session.rewind()
+        session.togglePlay()
+        now = now.advanced(by: .milliseconds(4099))
+        session.tick()
+        XCTAssertEqual(session.page, 0)
+        now = now.advanced(by: .milliseconds(1))
+        session.pause()
+        XCTAssertEqual(session.page, 1, "It rests on the screen that has just begun")
+    }
+
     func testScoreClockNeedsNoMediaAndCanRecordPastItsFirstProjection() async throws {
         let score = try await importScore()
         var now = ContinuousClock.now

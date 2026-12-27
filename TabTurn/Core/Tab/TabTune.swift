@@ -249,6 +249,16 @@ struct TabClock: Equatable {
     }
     private static let telling = 30.0
 
+    /// A bar of the file and which time round it is. That stays true when a later version unfolds the repeats in another way.
+    struct Turn: Codable, Equatable { let bar: Int, time: Int }
+
+    func turn(at place: Int) -> Turn { Turn(bar: order[place], time: order[...place].count { $0 == order[place] }) }
+
+    func place(of turn: Turn) -> Int? {
+        guard turn.time > 0 else { return nil }
+        return order.indices.filter { order[$0] == turn.bar }.dropFirst(turn.time - 1).first
+    }
+
     /// Seconds of a quarter note in the bar that sounds at a moment.
     func beat(at seconds: Double) -> Double {
         let visit = place(at: seconds).visit

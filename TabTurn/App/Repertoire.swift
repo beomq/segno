@@ -85,9 +85,10 @@ final class Repertoire {
         position = translated(index, fromFixed: !useRows, toFixed: display.fixed)
     }
 
-    private func rememberPlace() {
+    func rememberPlace() {
         guard let selection else { return }
         places[selection.id] = position
+        backing?.keepPractice()
     }
 
     var editor: SavedScore?
@@ -140,6 +141,7 @@ final class Repertoire {
         if !preview {
             let limit = score.arrangement?.lines.count ?? (useRows ? rows.count : importedPages.count)
             if let entry = places[score.id], (0..<limit).contains(entry) { position = entry }
+            backing?.returnToPractice()
             shelf.visited(score.id)
             Task {
                 if await ScoreLibrary.shared.addMissingCover(to: score) { covers.replaced(score.id) }
@@ -390,7 +392,9 @@ final class Repertoire {
         }
         if let selection, removed.contains(selection.id) { showLibrary() }
         for id in removed {
+            // Only now, for a score that was open has just been left.
             places[id] = nil
+            BackingSession.forgetPractice(for: id)
             covers.forget(id)
         }
         scores.removeAll { removed.contains($0.id) }

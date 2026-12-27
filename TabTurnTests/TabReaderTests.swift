@@ -86,6 +86,8 @@ final class TabReaderTests: XCTestCase {
         addTeardownBlock {
             try await ScoreLibrary.shared.remove(score)
             UserDefaults.standard.removeObject(forKey: "display.\(score.id)")
+            await BackingSession.forgetPractice(for: score.id)
+            await BackingSession.forgetLastTrack(for: score.id)
         }
         return score
     }
@@ -423,11 +425,15 @@ final class TabReaderTests: XCTestCase {
         XCTAssertTrue(book.scores.contains { $0.id == before.id }, "The shelf is whole")
         let first = try XCTUnwrap(book.selection)
         XCTAssertNotNil(book.tune)
-        try XCTUnwrap(book.backing).togglePlay()
+        let playing = try XCTUnwrap(book.backing)
+        layOut(playing)
+        playing.togglePlay()
+        XCTAssertTrue(playing.playing)
 
         book.receive(files[1])
         book.receive(files[2])
         try await settle("while playing") { book.selection != nil && book.selection?.id != first.id }
+        XCTAssertFalse(playing.playing)
         XCTAssertEqual(book.backing?.playing, false)
         let second = try XCTUnwrap(book.selection)
         try await settle("the damaged one") { book.error != nil }
@@ -459,6 +465,387 @@ final class TabReaderTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: one.path), "Files that are not copies of ours stay")
         book.showLibrary()
         for score in arrived { try await ScoreLibrary.shared.remove(score) }
+    }
+
+    /// The reader tells a session its screens before anyone can press Play. Here they hold two bars each.
+    @MainActor private func layOut(_ session: BackingSession) {
+        let screens = Array(stride(from: 0, to: session.score.rowSlices!.count, by: 2))
+        session.configure(entries: screens, retained: screens.map { _ in 0 }, responsive: true)
+    }
+
+    /// Sixteen bars of two seconds with two silent recordings, matched at 5 and at 8 seconds.
+    @MainActor private func practised(_ name: String) async throws -> (SavedScore, Repertoire, first: UUID, second: UUID) {
+        let score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16)), as: name)
+        let book = Repertoire(scores: [score])
+        book.open(score)
+        let session = try XCTUnwrap(book.backing)
+        var ids: [UUID] = []
+        for start in [5.0, 8] {
+            let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+            try TestTabs.silence(seconds: 45).write(to: audio)
+            defer { try? FileManager.default.removeItem(at: audio) }
+            try await session.addAudio(audio)
+            session.update(time: start, length: 45, running: false)
+            session.mark(bar: 0)
+            ids.append(try XCTUnwrap(session.active?.id))
+        }
+        return (score, book, ids[0], ids[1])
+    }
+
+    /// Bars three to five at half the speed, resting in bar four.
+    @MainActor private func practise(_ session: BackingSession, with id: UUID, from start: Double) throws {
+        try session.selectForPlayback(XCTUnwrap(session.tracks.first { $0.id == id }))
+        session.changeRate(0.5)
+        for time in [4.5, 8.2] { session.seek(start + time); session.markLoop() }
+        session.seek(start + 6.5)
+    }
+
+    @MainActor private func check(_ session: BackingSession?, on id: UUID?, from start: Double, line: UInt = #line) throws {
+        let session = try XCTUnwrap(session)
+        XCTAssertEqual(session.scoreOnly ? nil : session.active?.id, id, line: line)
+        XCTAssertFalse(session.playing, "Nothing sounds by itself", line: line)
+        XCTAssertEqual(session.seconds, start + 6, accuracy: 1e-9, line: line)
+        XCTAssertEqual(session.rate, 0.5, line: line)
+        XCTAssertEqual(try XCTUnwrap(session.loopStart, line: line), start + 4, accuracy: 1e-9, line: line)
+        XCTAssertEqual(try XCTUnwrap(session.loopEnd, line: line), start + 10, accuracy: 1e-9, line: line)
+    }
+
+    @MainActor func testATabGoesOnWhereOneHadLeft() async throws {
+        let (score, book, first, second) = try await practised("back.gp")
+        let other = try await imported(TestTabs.bass51, as: "other.gp5")
+        defer { book.showLibrary() }
+        try practise(XCTUnwrap(book.backing), with: first, from: 5)
+        book.showLibrary()
+        book.open(score)
+        try check(book.backing, on: first, from: 5)
+
+        // Another score in between, one that was never played.
+        book.open(other)
+        XCTAssertEqual(book.backing?.scoreOnly, true)
+        XCTAssertEqual(book.backing?.seconds, 0)
+        XCTAssertEqual(book.backing?.rate, 1)
+        XCTAssertNil(book.backing?.loopStart)
+        book.open(score)
+        try check(book.backing, on: first, from: 5)
+
+        // The bars, the speed and the loop go along to the other recording and to the score alone.
+        let session = try XCTUnwrap(book.backing)
+        try session.selectForPlayback(XCTUnwrap(session.tracks.first { $0.id == second }))
+        try check(session, on: second, from: 8)
+        session.stopReference()
+        try check(session, on: nil, from: 0)
+        book.showLibrary()
+        book.open(score)
+        try check(book.backing, on: nil, from: 0)
+
+        // Pressing Play goes on from there.
+        let last = try XCTUnwrap(book.backing)
+        layOut(last)
+        XCTAssertEqual(last.page, 1, "The screen with the fourth bar")
+        last.togglePlay()
+        XCTAssertTrue(last.playing)
+        XCTAssertGreaterThanOrEqual(last.liveSeconds, 6)
+        last.pause()
+    }
+
+    @MainActor func testATabGoesOnAfterTheAppHasEnded() async throws {
+        let (score, book, first, second) = try await practised("again.gp")
+        try practise(XCTUnwrap(book.backing), with: second, from: 8)
+        book.rememberPlace()
+        // Nothing is closed when the app ends. The next one knows only what is stored.
+        let next = Repertoire(scores: [score])
+        defer { next.showLibrary(); book.showLibrary() }
+        next.open(score)
+        try check(next.backing, on: second, from: 8)
+
+        // Without its recording the bars are still the same.
+        let session = try XCTUnwrap(next.backing)
+        try BackingStore(score: score).save(session.tracks.filter { $0.id == first })
+        let last = Repertoire(scores: [score])
+        defer { last.showLibrary() }
+        last.open(score)
+        try check(last.backing, on: nil, from: 0)
+    }
+
+    @MainActor func testWhatIsGoneOrNeverWasIsLeftOut() async throws {
+        let (score, book, first, _) = try await practised("gone.gp")
+        let key = "practice.\(score.id)"
+        func reopened(_ practice: BackingSession.Practice) throws -> BackingSession {
+            book.showLibrary()
+            UserDefaults.standard.set(try JSONEncoder().encode(practice), forKey: key)
+            book.open(score)
+            return try XCTUnwrap(book.backing)
+        }
+        defer { book.showLibrary() }
+        let last = TabClock.Turn(bar: 15, time: 1), gone = TabClock.Turn(bar: 40, time: 1), third = TabClock.Turn(bar: 2, time: 1)
+        var session = try reopened(.init(track: first, bar: third, loop: [third, gone]))
+        XCTAssertEqual(session.seconds, 9)
+        XCTAssertNil(session.loopStart, "Half a loop would run on without an end")
+        session = try reopened(.init(track: first, bar: gone, loop: [last, last]))
+        XCTAssertEqual(session.seconds, 0)
+        XCTAssertEqual(session.loopStart, 35)
+        XCTAssertEqual(session.loopEnd, 37, "The last bar has an end as well")
+        session = try reopened(.init(loop: [last, third]))
+        XCTAssertNil(session.loopStart)
+        session = try reopened(.init(bar: third, loop: [third]))
+        XCTAssertEqual(session.loopStart, 4)
+        XCTAssertNil(session.loopEnd)
+        session = try reopened(.init(rate: 9, bar: .init(bar: 2, time: 0), loop: [.init(bar: -1, time: -5)]))
+        XCTAssertEqual(session.rate, 1)
+
+        session.clearLoop()
+        session.seek(0)
+        book.showLibrary()
+        XCTAssertNil(UserDefaults.standard.data(forKey: key), "Back at the start there is nothing to keep")
+    }
+
+    @MainActor func testAChosenVideoOpensOnlyWithPlayAndStartsWhenItIsReady() async throws {
+        let consent = UserDefaults.standard.bool(forKey: YouTubeConsent.key)
+        defer { UserDefaults.standard.set(consent, forKey: YouTubeConsent.key) }
+        UserDefaults.standard.set(true, forKey: YouTubeConsent.key)
+        let score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16)), as: "video.gp")
+        var track = BackingTrack(name: "Song", source: .youtube("M7lc1UVf-VE"))
+        track.bars = [0: 5]
+        track.mediaDuration = 60
+        try BackingStore(score: score).save([track])
+        UserDefaults.standard.set(try JSONEncoder().encode(BackingSession.Practice(track: track.id, rate: 0.5, bar: .init(bar: 3, time: 1))), forKey: "practice.\(score.id)")
+        let book = Repertoire(scores: [score])
+        defer { book.showLibrary() }
+        book.open(score)
+        let session = try XCTUnwrap(book.backing)
+        XCTAssertEqual(session.active?.id, track.id)
+        XCTAssertNil(session.video, "Nothing connects by itself")
+        layOut(session)
+        session.togglePlay()
+        XCTAssertFalse(session.playing)
+        let video = try XCTUnwrap(session.video)
+        video.receive(["time": 0.0, "length": 60.0, "state": 5, "revision": 0, "rates": [0.5, 1.0], "rate": 1.0])
+        XCTAssertTrue(session.playing)
+        XCTAssertEqual(session.seconds, 11)
+        XCTAssertEqual(session.rate, 0.5)
+
+        // Whoever leaves while it connects does not hear it later.
+        book.showLibrary()
+        book.open(score)
+        let waiting = try XCTUnwrap(book.backing)
+        layOut(waiting)
+        waiting.togglePlay()
+        waiting.pause()
+        try XCTUnwrap(waiting.video).receive(["time": 0.0, "length": 60.0, "state": 5, "revision": 0, "rates": [0.5, 1.0], "rate": 1.0])
+        XCTAssertFalse(waiting.playing)
+        XCTAssertEqual(waiting.seconds, 11)
+
+        // Who has taken back the consent hears nothing of the video.
+        UserDefaults.standard.set(false, forKey: YouTubeConsent.key)
+        book.showLibrary()
+        book.open(score)
+        XCTAssertEqual(book.backing?.scoreOnly, true)
+        XCTAssertEqual(book.backing?.seconds, 6)
+    }
+
+    @MainActor func testALoopOnARecordingWithoutMarksComesBackWithIt() async throws {
+        let score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16)), as: "free.gp")
+        let book = Repertoire(scores: [score])
+        defer { book.showLibrary() }
+        book.open(score)
+        let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+        try TestTabs.silence(seconds: 40).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = try XCTUnwrap(book.backing)
+        try await session.addAudio(audio)
+        XCTAssertNil(session.clock)
+        for time in [4.0, 8] { session.seek(time); session.markLoop() }
+        session.seek(6)
+        session.changeRate(0.5)
+        book.showLibrary()
+        book.open(score)
+        let back = try XCTUnwrap(book.backing)
+        XCTAssertEqual(back.active?.id, back.tracks.first?.id)
+        XCTAssertEqual(back.seconds, 6)
+        XCTAssertEqual(back.rate, 0.5)
+        XCTAssertEqual(back.loopStart, 4)
+        XCTAssertEqual(back.loopEnd, 8)
+        back.stopReference()
+        XCTAssertNil(back.loopStart, "Those seconds mean nothing in the score")
+    }
+
+    @MainActor func testDeletingTheRecordingLeavesOneWhereOneIs() async throws {
+        let (score, book, first, _) = try await practised("deleted.gp")
+        defer { book.showLibrary() }
+        let session = try XCTUnwrap(book.backing)
+        try practise(session, with: first, from: 5)
+        try session.remove(XCTUnwrap(session.tracks.first { $0.id == first }))
+        try check(session, on: nil, from: 0)
+        book.showLibrary()
+        book.open(score)
+        try check(book.backing, on: nil, from: 0)
+    }
+
+    @MainActor func testATabThatIsDeletedWhileOpenLeavesNothingBehind() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).gp5")
+        try TestTabs.bass51.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let score = try await ScoreLibrary.shared.importTab(from: file), book = Repertoire(scores: [score]), key = "practice.\(score.id)"
+        book.open(score)
+        book.backing?.seek(3)
+        book.rememberPlace()
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: key))
+        await book.remove([score])
+        XCTAssertNil(book.selection)
+        XCTAssertNil(UserDefaults.standard.data(forKey: key))
+    }
+
+    /// Bars seldom begin on a step of the player. At 92 beats a minute the sixth one begins at 13.04348 s, and it rests at 13.04333 s.
+    @MainActor func testAPlayerThatRestsJustBeforeABarIsInThatBar() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        session.update(time: 1.00007, length: 40, running: false)
+        session.mark(bar: 0)
+        let bar = try XCTUnwrap(session.clock).starts[5]
+        XCTAssertEqual(bar, 11.00007, accuracy: 1e-9)
+        session.seek(bar)
+        session.update(time: 11, length: 40, running: false)
+        XCTAssertEqual(session.clock?.place(at: session.seconds).visit, 5)
+        session.markLoop()
+        XCTAssertEqual(try XCTUnwrap(session.loopStart), 11.00007, accuracy: 1e-9)
+        session.update(time: 10.9, length: 40, running: false)
+        XCTAssertEqual(session.seconds, 10.9, "Whoever moves it himself is where he moved it")
+        session.seek(bar)
+        session.update(time: 11, length: 40, running: true)
+        XCTAssertEqual(session.clock?.place(at: session.seconds).visit, 5, "Nor when it begins to play")
+        session.update(time: 11.05, length: 40, running: true)
+        XCTAssertEqual(session.seconds, 11.05)
+        session.update(time: 40, length: 40, running: false)
+        XCTAssertEqual(session.seconds, 40)
+        session.seek(bar)
+        session.update(time: 11.01, length: 40, running: true)
+        session.update(time: 10.9995, length: 40, running: false)
+        XCTAssertEqual(session.seconds, 10.9995, "Once it has moved on it is where it says")
+        session.seek(11.5)
+        session.update(time: 11.4995, length: 40, running: false)
+        XCTAssertEqual(session.seconds, 11.4995, "Only the beginning of a bar is held")
+    }
+
+    /// Without a player the clock is exact, and the smallest step counts.
+    @MainActor func testTheOwnClockOfATabLosesNothing() async throws {
+        let data = TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16)), score = try await imported(data, as: "exact.gp")
+        var now = ContinuousClock.now
+        let clock = TabClock(try TabFile.read(data)), session = BackingSession(score: score, clock: clock) { now }
+        session.restoreScoreTiming()
+        layOut(session)
+        session.togglePlay()
+        now = now.advanced(by: .milliseconds(1999))
+        session.tick()
+        now = now.advanced(by: .milliseconds(1))
+        session.pause()
+        XCTAssertEqual(session.seconds, 2)
+        session.keepPractice()
+        session.disconnect()
+        let next = BackingSession(score: score, clock: clock)
+        defer { next.disconnect() }
+        next.restoreScoreTiming()
+        next.returnToPractice()
+        XCTAssertEqual(next.seconds, 2, "The second bar, not the first")
+    }
+
+    @MainActor func testTheLastMomentOfARecordingComesBackToo() async throws {
+        let score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16)), as: "last.gp")
+        let book = Repertoire(scores: [score])
+        defer { book.showLibrary() }
+        book.open(score)
+        let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+        try TestTabs.silence(seconds: 9).write(to: audio)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = try XCTUnwrap(book.backing)
+        try await session.addAudio(audio)
+        session.update(time: 0.8, length: 9, running: false)
+        session.mark(bar: 0)
+        for time in [5.0, 8.9] { session.seek(time); session.markLoop() }
+        session.seek(8.9)
+        book.showLibrary()
+        book.open(score)
+        let back = try XCTUnwrap(book.backing)
+        XCTAssertEqual(back.seconds, 8.8, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(back.loopStart), 4.8, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(back.loopEnd), 10.8, accuracy: 1e-9)
+    }
+
+    @MainActor func testASpeedThatOnlyTheVideoKnowsComesBack() async throws {
+        let consent = UserDefaults.standard.bool(forKey: YouTubeConsent.key)
+        defer { UserDefaults.standard.set(consent, forKey: YouTubeConsent.key) }
+        UserDefaults.standard.set(true, forKey: YouTubeConsent.key)
+        let score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 16)), as: "slow.gp")
+        var track = BackingTrack(name: "Song", source: .youtube("M7lc1UVf-VE"))
+        track.bars = [0: 5]
+        track.mediaDuration = 60
+        try BackingStore(score: score).save([track])
+        let book = Repertoire(scores: [score])
+        defer { book.showLibrary() }
+        for (kept, known, wanted) in [(0.25, [0.25, 1.0], 0.25), (0.25, [0.5, 1.0], 1.0)] {
+            book.showLibrary()
+            UserDefaults.standard.set(try JSONEncoder().encode(BackingSession.Practice(track: track.id, rate: kept)), forKey: "practice.\(score.id)")
+            book.open(score)
+            let session = try XCTUnwrap(book.backing)
+            layOut(session)
+            session.togglePlay()
+            try XCTUnwrap(session.video).receive(["time": 0.0, "length": 60.0, "state": 5, "revision": 0, "rates": known, "rate": 1.0])
+            XCTAssertEqual(session.rate, wanted)
+        }
+    }
+
+    @MainActor func testNoMarkIsWrittenOutsideTheRecording() async throws {
+        let session = try await along()
+        defer { session.disconnect() }
+        session.update(time: 5, length: 40, running: false)
+        session.mark(bar: 0)
+        session.restoreLoop(from: 0, to: -20)
+        session.update(time: 12, length: 40, running: true)
+        XCTAssertLessThan(session.liveSeconds, 0)
+        session.mark(bar: 3)
+        XCTAssertEqual(session.active?.bars, [0: 5])
+        XCTAssertEqual(try BackingStore(score: session.score).load().first?.bars, [0: 5])
+    }
+
+    /// Fifteen bars of rest are often not on the recording at all.
+    @MainActor func testBarsThatARecordingDoesNotHoldStayBehind() async throws {
+        let score = try await imported(TestTabs.archive(TestTabs.score(tuning: "28 33 38 43", repeats: 20)), as: "part.gp")
+        let book = Repertoire(scores: [score])
+        defer { book.showLibrary() }
+        book.open(score)
+        let session = try XCTUnwrap(book.backing)
+        layOut(session)
+        func add(_ seconds: Int, bar: Int) async throws -> UUID {
+            let audio = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).wav")
+            try TestTabs.silence(seconds: seconds).write(to: audio)
+            defer { try? FileManager.default.removeItem(at: audio) }
+            try await session.addAudio(audio)
+            session.update(time: 0, length: Double(seconds), running: false)
+            session.mark(bar: bar)
+            return try XCTUnwrap(session.active?.id)
+        }
+        let late = try await add(30, bar: 15), short = try await add(9, bar: 0)
+        func carry(_ first: Double, _ last: Double, at place: Double, to id: UUID) throws {
+            try session.useScoreClock()
+            session.clearLoop()
+            for time in [first, last] { session.seek(time); session.markLoop() }
+            session.seek(place)
+            try session.selectForPlayback(XCTUnwrap(session.tracks.first { $0.id == id }))
+        }
+        try carry(4.5, 8.5, at: 6.5, to: late)
+        XCTAssertEqual(session.seconds, 0)
+        XCTAssertNil(session.loopStart, "It would end before the recording begins")
+        XCTAssertEqual(session.liveSeconds, 0)
+        session.mark(bar: 15)
+        XCTAssertEqual(session.active?.bars, [15: 0])
+
+        try carry(10.5, 14.5, at: 12.5, to: short)
+        XCTAssertEqual(session.seconds, 0)
+        XCTAssertNil(session.loopStart, "It would begin after the recording has ended")
+
+        try carry(6.5, 10.5, at: 8.5, to: short)
+        XCTAssertEqual(session.seconds, 8)
+        XCTAssertEqual(session.loopStart, 6)
+        XCTAssertEqual(session.loopEnd, 12, "The part that is there goes round")
     }
 
     @MainActor func testAnotherPartKeepsThePlaceAndItsChoiceIsSaved() async throws {
