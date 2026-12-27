@@ -442,9 +442,9 @@ final class ScorePracticeTests: XCTestCase {
         app.buttons["next"].tap()
         wait(for: [expectation(for: NSPredicate(format: "value BEGINSWITH '현재' AND value != '현재 1마디'"), evaluatedWith: paper)], timeout: 5)
         let left = try XCTUnwrap(paper.value as? String)
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.springboard").wait(for: .runningForeground, timeout: 12))
-        XCTAssertNotEqual(app.state, .runningForeground)
+        // The home button of an open Duo is not always heard. Another app in front sends this one away on every device.
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
+        wait(for: [expectation(for: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), evaluatedWith: app)], timeout: 20)
         app.terminate()
 
         app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = nil
