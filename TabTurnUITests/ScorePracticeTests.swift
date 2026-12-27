@@ -17,14 +17,14 @@ final class ScorePracticeTests: XCTestCase {
         add(image)
     }
 
-    private func openBlankScore(_ language: String, source: URL? = nil) throws {
+    private func openBlankScore(_ language: String, source: URL? = nil, textSize: String? = nil) throws {
         continueAfterFailure = false
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = source ?? folder.appending(path: "Étude 100% · 春.pdf")
         if !FileManager.default.fileExists(atPath: url.path) { try writeScore(to: url) }
-        launchScore(language, url: url)
+        launchScore(language, url: url, textSize: textSize)
     }
 
     private func writeScore(to url: URL) throws {
@@ -44,11 +44,11 @@ final class ScorePracticeTests: XCTestCase {
         }
     }
 
-    private func launchScore(_ language: String, url: URL) {
+    private func launchScore(_ language: String, url: URL, textSize: String? = nil) {
         let region = ["ko": "ko_KR", "ja": "ja_JP", "en": "en_US", "es": "es_ES", "pt-BR": "pt_BR"][language]!
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region,
                                "-editorGuideSeen", "YES", "-scanNoticeSeen", "YES", "-importRowLimit", "1",
-                               "-youTubePrivacyV1", "NO"]
+                               "-youTubePrivacyV1", "NO"] + (textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
         app.launch()
         XCTAssertTrue(app.buttons["backing"].waitForExistence(timeout: 14))
@@ -117,6 +117,20 @@ final class ScorePracticeTests: XCTestCase {
         app.buttons["취소"].tap()
         openLoop()
         XCTAssertTrue(clear.exists)
+    }
+
+    func testEachMarkingUnitGrowsWithTheText() throws {
+        try openBlankScore("ko", textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        app.buttons["backing"].tap()
+        let screen = app.buttons["화면마다"], line = app.buttons["줄마다"]
+        XCTAssertTrue(screen.waitForExistence(timeout: 5))
+        shot("units-large")
+        for unit in [screen, line] { XCTAssertGreaterThan(unit.frame.height, 60, unit.label) }
+        XCTAssertTrue(screen.isSelected)
+        line.tap()
+        XCTAssertTrue(line.isSelected)
+        XCTAssertFalse(screen.isSelected)
+        shot("units-line")
     }
 
     func testFullScreenShowsOnlyTheTimeToAnActualTurn() throws {
