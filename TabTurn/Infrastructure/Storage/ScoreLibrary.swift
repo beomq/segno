@@ -6,6 +6,8 @@ extension SavedScore {
     var url: URL { Self.directory(for: id).appending(path: "score.pdf") }
     /// A small picture of the first page. The shelf shows this file instead of opening the PDF.
     var coverURL: URL { Self.directory(for: id).appending(path: "cover.jpg") }
+    /// The file a tab came from. It is read anew each time, so that nothing an earlier version made of it is left behind.
+    var sourceURL: URL { Self.directory(for: id).appending(path: "source.gp") }
 
     fileprivate static let root: URL = {
         let base = URL.applicationSupportDirectory
@@ -171,6 +173,44 @@ actor ScoreLibrary {
 
     func importPDF(from source: URL, copyOf original: SavedScore? = nil) throws -> SavedScore {
         try importPDF(from: source, copyOf: original, practice: nil)
+    }
+
+    /// Reads a Guitar Pro file and keeps it as it came.
+    func importTab(from source: URL) throws -> SavedScore {
+        let accessing = source.startAccessingSecurityScopedResource()
+        defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+        var data = Data(), coordinationError: NSError?, readError: (any Error)?
+        NSFileCoordinator().coordinate(readingItemAt: source, options: [], error: &coordinationError) { url in
+            do {
+                guard try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0 <= TabFile.limit else { throw TabFileError.tooLarge }
+                data = try Data(contentsOf: url)
+            } catch { readError = error }
+        }
+        if let error = coordinationError ?? readError { throw error }
+        let tune = try TabFile.read(data)
+        guard let track = tune.firstPlayable else { throw TabFileError.noStrings }
+        let part = TabPart(track: track, words: tune.singer(for: track)), cover = try TabCover.pdf(tune, part: part)
+        let id = UUID(), directory = SavedScore.directory(for: id)
+        try Self.checkPath(directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        do {
+            let title = [tune.title, source.deletingPathExtension().lastPathComponent].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            var score = SavedScore(id: id, title: title.first { !$0.isEmpty } ?? localized("Imported score"), slices: [ScoreSlice(page: 1)])
+            score.rowSlices = TabCover.bars(of: tune, track: track)
+            score.tab = part
+            score.lineScanVersion = SavedScore.currentLineScan
+            try cover.write(to: score.url)
+            try data.write(to: score.sourceURL)
+            let (paper, _, document) = try inspect(score.url)
+            score.paper = paper
+            try validate(score, pageCount: paper.count)
+            writeCover(of: document, for: score)
+            try writeScore(score, pageCount: paper.count)
+            return score
+        } catch {
+            try FileManager.default.removeItem(at: directory)
+            throw error
+        }
     }
 
     /// Start from the stored PDF, never from the old cards. New visit IDs have

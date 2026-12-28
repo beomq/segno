@@ -110,6 +110,7 @@ final class VideoPlayerBridge {
             seek(to: session.seconds)
             session.changeRate(savedRate)
             send("pauseVideo()")
+            session.videoIsReady()
             return
         }
         if let target = pendingTarget {

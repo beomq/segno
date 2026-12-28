@@ -115,6 +115,16 @@ struct RowTiming: Codable, Equatable {
         }
     }
 
+    /// A tab file knows when each bar begins. These are its times, not marks to be edited or saved.
+    init(score: SavedScore, clock: TabClock) {
+        self.init(score: score)
+        // A recording may begin in the middle of the piece. The bars before it have no time on it.
+        let start = max(0, clock.starts[0])
+        for visit in order.indices.dropFirst() where clock.starts[visit] > start { times[visit] = clock.starts[visit] }
+        if start > 0 { recordedStart = start }
+        if order.count > 1 { endTime = clock.end }
+    }
+
     private enum CodingKeys: String, CodingKey { case order, times, endTime, tailOnLastScreen, guide, measuredBars, previousGuide, recordedStart }
 
     init(from decoder: Decoder) throws {
@@ -299,6 +309,13 @@ struct PlaybackTimeline {
 
     func forecast(for visit: Int) -> Double? {
         preview.indices.contains(visit) ? preview[visit] : nil
+    }
+
+    /// Every bar of a tab has its own time.
+    init(_ clock: TabClock) {
+        starts = Array(clock.starts.dropLast())
+        preview = clock.starts
+        estimatedEnd = clock.end
     }
 
     init(_ timing: RowTiming? = nil) {

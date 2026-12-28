@@ -36,7 +36,7 @@ struct SegnoMark: View {
 
 /// Stable symbols and visible names on both the horizontal bar and the Duo rail.
 enum ReaderTool: CaseIterable, View {
-    case scores, timing, layout, expand, settings, beginning, media, edit
+    case scores, timing, layout, expand, settings, beginning, media, edit, loop
     case addPDF, list, covers, select, cancel
 
     var symbol: String {
@@ -49,6 +49,7 @@ enum ReaderTool: CaseIterable, View {
         case .beginning: "backward.end.fill"
         case .media: "play.rectangle"
         case .edit: "slider.horizontal.3"
+        case .loop: "repeat"
         case .addPDF: "doc.badge.plus"
         case .list: "list.bullet"
         case .covers: "square.grid.2x2"
@@ -67,6 +68,7 @@ enum ReaderTool: CaseIterable, View {
         case .beginning: localized("Rewind")
         case .media: localized("Media")
         case .edit: localized("Adjust")
+        case .loop: localized("Loop")
         case .addPDF: localized("Import")
         case .list: localized("List")
         case .covers: localized("Covers")
@@ -75,7 +77,9 @@ enum ReaderTool: CaseIterable, View {
         }
     }
 
-    var body: some View {
+    var body: some View { captioned(caption) }
+
+    func captioned(_ caption: String) -> some View {
         VStack(spacing: 2) {
             Image(systemName: symbol).font(.system(size: 18, weight: .medium)).frame(height: 21)
             Text(verbatim: caption)

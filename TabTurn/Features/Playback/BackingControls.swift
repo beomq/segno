@@ -4,6 +4,8 @@ import SwiftUI
 struct BackingControls: View {
     let session: BackingSession
     let pageCount: Int
+    /// The bars of an open tab.
+    let paper: TabPaper?
     let wide: Bool
     @Binding var showingTiming: Bool
     let showPractice: () -> Void
@@ -42,7 +44,7 @@ struct BackingControls: View {
             Button { session.pause(); showPractice() } label: { ReaderTool.media }
                 .accessibilityLabel(localized("Practice with video or audio"))
                 .accessibilityIdentifier("practiceMedia")
-            timingButton
+            if session.isTab { loopButton } else { timingButton }
         }.padding(.vertical, 4)
     }
 
@@ -70,9 +72,16 @@ struct BackingControls: View {
                     IntroControl(session: session)
                 }
                 Spacer(minLength: 0)
-                MarkTurnButton(session: session, pageCount: pageCount, wide: wide,
-                               scrubbing: scrub != nil, showPractice: showPractice)
-                timingButton
+                if let paper, session.isTab {
+                    // Another tab may have the same lines. Its button starts afresh all the same.
+                    MatchBarButton(session: session, paper: paper, scrubbing: scrub != nil, scheme: scheme)
+                        .id(ObjectIdentifier(session))
+                    loopButton
+                } else {
+                    MarkTurnButton(session: session, pageCount: pageCount, wide: wide,
+                                   scrubbing: scrub != nil, showPractice: showPractice)
+                    timingButton
+                }
             }
         }
     }
@@ -90,6 +99,24 @@ struct BackingControls: View {
         .disabled(session.video != nil && !session.videoReady && !session.videoFailed)
     }
 
+    /// The first tap takes the start of this bar, the second the end of the bar then playing, the third lets go.
+    private var loopButton: some View {
+        Button { if session.loopEnd == nil { session.markLoop() } else { session.clearLoop() } } label: {
+            ReaderTool.loop.captioned(loopedBars ?? ReaderTool.loop.caption)
+                .foregroundStyle(session.loopStart == nil ? Color.segnoCream : Color.segnoGold)
+        }
+        .accessibilityLabel(session.loopStart == nil ? localized("Loop from this bar") : session.loopEnd == nil ? localized("Loop to this bar") : localized("Turn off loop"))
+        .accessibilityValue(loopedBars ?? "")
+        .accessibilityIdentifier("loopBars")
+    }
+
+    private var loopedBars: String? {
+        guard let start = session.loopStart else { return nil }
+        guard let clock = session.clock, let paper else { return session.loopEnd == nil ? "A–" : "A–B" }
+        func number(at seconds: Double) -> String { paper.number(of: clock.place(at: seconds).visit).map(String.init) ?? "" }
+        return "\(number(at: start))–\(session.loopEnd.map { number(at: $0.nextDown) } ?? "")"
+    }
+
     private var rateButton: some View {
         Button { choosingRate = true } label: {
             Text("\(session.rate.formatted())×").font(.subheadline.bold().monospacedDigit())
@@ -105,7 +132,7 @@ struct BackingControls: View {
             ForEach(session.rates, id: \.self) { rate in
                 Button(localized("%1$@×", rate.formatted())) { session.changeRate(rate) }
             }
-            if session.hasScoreTiming {
+            if session.hasScoreTiming, !session.isTab {
                 Button(localized("Create a practice copy")) { session.pause(); makeCopy() }
             }
             Button(localized("Cancel"), role: .cancel) {}
@@ -142,6 +169,81 @@ struct BackingControls: View {
 
     private func symbol(_ name: String) -> some View {
         Image(systemName: name).font(.title3).frame(width: 44, height: 44)
+    }
+}
+
+/// One tap on the first beat of a bar matches a recording to the tab. More taps, as new lines begin, correct a tempo that breathes.
+private struct MatchBarButton: View {
+    let session: BackingSession
+    let paper: TabPaper
+    let scrubbing: Bool
+    let scheme: ColorScheme
+    @State private var chosen: Int?
+    @State private var choosing = false
+    /// The wheel keeps its own place. The music going on behind it must not turn it.
+    @State private var wheel = 0
+
+    var body: some View {
+        let bars = paper.rows.flatMap(\.bars).map(\.number), names = names(bars)
+        let bar = min(chosen ?? session.tapBar, bars.count - 1)
+        HStack(spacing: 0) {
+            Button { wheel = bar; choosing = true } label: {
+                Image(systemName: "chevron.up.chevron.down").font(.subheadline.bold()).frame(width: 30, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel(localized("Choose the bar"))
+            .accessibilityIdentifier("chooseBar")
+            .popover(isPresented: $choosing) {
+                VStack(spacing: 0) {
+                    Picker(localized("Choose the bar"), selection: $wheel) {
+                        ForEach(names.indices, id: \.self) { Text(localized("Bars %1$@", names[$0])).tag($0) }
+                    }
+                    .pickerStyle(.wheel).labelsHidden().frame(width: 220, height: 150)
+                    // A tap outside only closes this. The beat must not be lost to that.
+                    start(wheel, named: names[min(wheel, names.count - 1)]).environment(\.colorScheme, .dark).accessibilityIdentifier("matchChosen")
+                    if session.clock != nil {
+                        Button(localized("Clear matched bars"), systemImage: "arrow.counterclockwise", role: .destructive) {
+                            session.clearBars()
+                            chosen = nil
+                            choosing = false
+                        }
+                        .font(.subheadline).frame(minHeight: 44).accessibilityIdentifier("clearBars")
+                    }
+                }
+                .padding(8)
+                .onChange(of: wheel) { chosen = wheel }
+                .presentationCompactAdaptation(.popover)
+                .tint(Color.accentColor)
+                .environment(\.colorScheme, scheme)
+            }
+            start(bar, named: names[bar]).accessibilityIdentifier("matchBar")
+        }
+        .onChange(of: paper.rows.map { $0.bars[0].visit }, initial: true) { session.lines = $1 }
+    }
+
+    private func start(_ bar: Int, named name: String) -> some View {
+        Button {
+            session.mark(bar: bar)
+            chosen = nil
+            choosing = false
+        } label: {
+            Text(localized("Bar %1$@ starts", name))
+                .font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.72)
+                .padding(.horizontal, 10).frame(minHeight: 36)
+                .foregroundStyle(Color.segnoInk)
+                .background(Color.segnoGold, in: Capsule())
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .disabled(scrubbing || (session.video != nil && !session.videoReady))
+        .accessibilityHint(localized("Tap on its first beat. The tempo in the file carries on from there."))
+    }
+
+    /// A repeat plays the same printed bar again.
+    private func names(_ bars: [Int]) -> [String] {
+        var heard: [Int: Int] = [:]
+        return bars.map { bar in
+            heard[bar, default: 0] += 1
+            return heard[bar] == 1 ? "\(bar)" : "\(bar) (\(heard[bar]!))"
+        }
     }
 }
 

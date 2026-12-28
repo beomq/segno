@@ -4,15 +4,23 @@ import SwiftUI
 struct RecordingMethodSection: View {
     @Binding var method: RecordingMethod
     var heading = localized("How to mark turns")
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Section {
             VStack(spacing: 12) {
-                HStack(spacing: 10) {
+                let large = typeSize.isAccessibilitySize
+                (large ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
                     choice(.firstLine, localized("First line only"), localized("Estimate the rest"), "1.circle")
                     choice(.screen, localized("Manual"), localized("Save each tap"), "hand.tap")
                 }
-                if method != .firstLine {
+                if method != .firstLine, large {
+                    // The segments of the system keep their small letters.
+                    VStack(spacing: 8) {
+                        unit(.screen, localized("Each screen"))
+                        unit(.line, localized("Each line"))
+                    }
+                } else if method != .firstLine {
                     Picker(localized("Mark by"), selection: $method) {
                         Text(localized("Each screen")).tag(RecordingMethod.screen)
                         Text(localized("Each line")).tag(RecordingMethod.line)
@@ -32,6 +40,22 @@ struct RecordingMethodSection: View {
         }
     }
 
+    private func unit(_ value: RecordingMethod, _ title: String) -> some View {
+        Button { method = value } label: {
+            HStack {
+                Text(title).font(.body).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if method == value { Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(Color.accentColor) }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(method == value ? .isSelected : [])
+    }
+
     private func choice(_ value: RecordingMethod, _ title: String, _ note: String, _ symbol: String) -> some View {
         let selected = value == .firstLine ? method == .firstLine : method != .firstLine
         return Button {
@@ -44,8 +68,8 @@ struct RecordingMethodSection: View {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(selected ? Color.segnoGold : Color.secondary.opacity(0.5))
                 }
-                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.78)
-                Text(note).font(.caption).opacity(0.8).lineLimit(1).minimumScaleFactor(0.75)
+                Text(title).font(.headline).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.78)
+                Text(note).font(.caption).opacity(0.8).lineLimit(typeSize.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75)
             }
             .foregroundStyle(selected ? Color.segnoCream : Color.primary)
             .padding(13)
@@ -66,6 +90,7 @@ struct TimingEditor: View {
     let session: BackingSession
     @State private var track: BackingTrack
     @State private var original: BackingTrack
+    @State private var loop: (start: Double?, end: Double?)
     @Environment(\.dismiss) private var dismiss
     @State private var error: String?
     @State private var reset = false
@@ -78,6 +103,7 @@ struct TimingEditor: View {
         self.session = session
         _track = State(initialValue: track)
         _original = State(initialValue: track)
+        _loop = State(initialValue: (session.loopStart, session.loopEnd))
     }
 
     var body: some View {
@@ -135,7 +161,7 @@ struct TimingEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .persistentSheetActions()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(localized("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(localized("Cancel")) { session.restoreLoop(from: loop.start, to: loop.end); dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(localized("Save")) {
                         guard session.active == original else {

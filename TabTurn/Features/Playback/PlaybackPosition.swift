@@ -119,6 +119,11 @@ struct ScreenReadout: View {
             .font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.77)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("screenTiming")
+        } else if session.isTab {
+            Text(localized("One tap on a first beat, and the file’s tempo carries on."))
+                .font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .foregroundStyle(Color.segnoCream.opacity(0.80))
         } else if session.canChooseLines {
             HStack {
                 Text(session.method == .firstLine ? localized("First line only") : localized("Manual · %1$@", session.method.title))

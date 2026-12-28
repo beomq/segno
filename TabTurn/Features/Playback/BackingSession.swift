@@ -5,13 +5,18 @@ import Observation
 final class BackingSession {
     let store: BackingStore
     let score: SavedScore
+    /// The times in a tab file. Nil for a PDF, whose times the player marks.
+    private let fileClock: TabClock?
+    var isTab: Bool { fileClock != nil }
+    /// The bars of a tab on the clock that runs now. Nil while a recording has not been matched to them.
+    private(set) var clock: TabClock?
     private let now: () -> ContinuousClock.Instant
     private(set) var tracks: [BackingTrack] = []
     private(set) var lastTrackID: UUID?
     private(set) var scoreTiming: ScoreTiming?
     private(set) var timingLoadFailed = false
     var scoreOnly: Bool { active?.scoreOnly == true }
-    var hasScoreTiming: Bool { savedScoreTrack?.hasRecordedTiming == true }
+    var hasScoreTiming: Bool { isTab || savedScoreTrack?.hasRecordedTiming == true }
     private(set) var savedScoreTrack: BackingTrack?
     private(set) var followingSaved = false
     private var lastMark = 0.0
@@ -23,6 +28,12 @@ final class BackingSession {
 
     private static func lastTrackKey(_ scoreID: UUID) -> String { "lastBacking.\(scoreID)" }
 
+    private static func practiceKey(_ scoreID: UUID) -> String { "practice.\(scoreID)" }
+
+    static func forgetPractice(for scoreID: UUID) {
+        UserDefaults.standard.removeObject(forKey: practiceKey(scoreID))
+    }
+
     static func forgetLastTrack(for scoreID: UUID) {
         UserDefaults.standard.removeObject(forKey: lastTrackKey(scoreID))
     }
@@ -30,7 +41,8 @@ final class BackingSession {
         didSet {
             lastMark = active?.lastTime ?? 0
             activeMatchesScore = active?.matches(score) ?? false
-            timeline = PlaybackTimeline(activeMatchesScore ? active?.rowTiming : nil)
+            clock = fileClock.flatMap { file in active.flatMap { Self.clock(of: $0, in: file) } }
+            timeline = clock.map(PlaybackTimeline.init) ?? PlaybackTimeline(activeMatchesScore ? active?.rowTiming : nil)
             refreshEntrySummary()
             updateHighlight()
         }
@@ -89,10 +101,16 @@ final class BackingSession {
     private(set) var loadFailed = false
     @ObservationIgnored private var clockTask: Task<Void, Never>?
     @ObservationIgnored private var anchor: (instant: ContinuousClock.Instant, seconds: Double)?
+    /// The beginning of the bar a recording was last sent to, until it has moved on.
+    @ObservationIgnored private var sought: Double?
+    /// The last report of a video, which comes only a few times a second.
+    @ObservationIgnored private var videoSample: (instant: ContinuousClock.Instant, seconds: Double)?
 
-    init(score: SavedScore, preview: Bool = false, now: @escaping () -> ContinuousClock.Instant = { .now }) {
+    /// `recounted` says that the bars of a tab were stored in another order than its file gives now.
+    init(score: SavedScore, preview: Bool = false, clock: TabClock? = nil, recounted: Bool = false, now: @escaping () -> ContinuousClock.Instant = { .now }) {
         store = BackingStore(score: score)
         self.score = score
+        fileClock = clock
         self.now = now
         hasPrintedTempo = score.arrangement != nil ||
             (score.printedMeter != .unsupported && score.printedTempo?.isValid == true &&
@@ -101,11 +119,29 @@ final class BackingSession {
         rests = score.arrangement?.lines.map(\.rests) ?? (score.rowSlices ?? score.slices).map { $0.rests == true }
         if !preview {
             loadTracks()
+            if let clock { countMarks(in: clock.order, recounted: recounted) }
             loadScoreTiming()
         }
     }
 
+    private func countMarks(in order: [Int], recounted: Bool) {
+        var updated = tracks
+        for index in updated.indices where updated[index].bars != nil && updated[index].barOrder != order {
+            // Marks without an order come from a version that did not write it. Up to the first repeat all count alike.
+            if recounted, updated[index].barOrder == nil { updated[index].barOrder = order.indices.prefix { order[$0] == $0 }.map { $0 } }
+            updated[index].bars = updated[index].bars(in: order)
+            updated[index].barOrder = updated[index].bars == nil ? nil : order
+        }
+        guard updated != tracks else { return }
+        tracks = updated
+        do { try store.save(updated) } catch { message = error.localizedDescription }
+    }
+
     private func loadScoreTiming() {
+        if isTab {
+            savedScoreTrack = timed(BackingTrack(id: score.id, name: score.title, source: .score))
+            return
+        }
         do {
             var saved = try store.loadTiming()
             if saved == nil {
@@ -125,6 +161,75 @@ final class BackingSession {
         }
     }
 
+    private static func clock(of track: BackingTrack, in file: TabClock) -> TabClock? {
+        track.scoreOnly ? file : track.bars.flatMap(file.fitted)
+    }
+
+    /// A track of a tab with the times of its bars. They are worked out here and never saved.
+    private func timed(_ track: BackingTrack) -> BackingTrack {
+        guard let fileClock else { return track }
+        var result = track
+        result.method = .line
+        result.rowTiming = Self.clock(of: track, in: fileClock).map { RowTiming(score: score, clock: $0) }
+        return result
+    }
+
+    /// The player heard this bar begin. A newer mark wins over those it contradicts: music between two marks
+    /// that would have to run at more than twice or less than half the tempo of the file.
+    func mark(bar visit: Int) {
+        guard let fileClock, !scoreOnly, score.rowSlices?.indices.contains(visit) == true else { return }
+        let time = liveSeconds, instant = now()
+        // These marks are made by hand. Nothing that is not on the recording may take their place.
+        guard time >= 0, duration <= 0 || time <= duration else { return }
+        if let lastTap, let clock {
+            // A finger that bounces taps twice, on the wall and in the music.
+            let half = clock.beat(at: lastTap.seconds) / 2
+            if abs(time - lastTap.seconds) < half, elapsed(since: lastTap.instant) * rate < half { return }
+        }
+        lastTap = (instant, time)
+        rewriteBars { bars in
+            bars = bars.filter { other, heard in
+                other != visit && 0.5...2 ~= (time - heard) / (fileClock.starts[visit] - fileClock.starts[other])
+            }
+            bars[visit] = time
+        }
+    }
+
+    func clearBars() {
+        lastTap = nil
+        rewriteBars { $0 = [:] }
+    }
+
+    private func rewriteBars(_ change: (inout [Int: Double]) -> Void) {
+        guard let index = tracks.firstIndex(where: { $0.id == active?.id }) else { return }
+        var updated = tracks, bars = updated[index].bars ?? [:]
+        change(&bars)
+        updated[index].bars = bars.isEmpty ? nil : bars
+        updated[index].barOrder = bars.isEmpty ? nil : fileClock?.order
+        do {
+            try checkStore()
+            try store.save(updated)
+        } catch { message = error.localizedDescription; return }
+        tracks = updated
+        clearLoop() // Its ends were taken from the times before.
+        active = timed(updated[index])
+        followingSaved = clock != nil
+        follow(seconds, force: true)
+    }
+
+    /// The first bars of the lines on paper.
+    @ObservationIgnored var lines: [Int] = [] { didSet { if lines != oldValue { updateTapBar() } } }
+    /// What a tap means now: the nearest first beat of a line, or of a bar marked before, so that a late tap
+    /// or a second one corrects its own.
+    private(set) var tapBar = 0
+    @ObservationIgnored private var lastTap: (instant: ContinuousClock.Instant, seconds: Double)?
+
+    private func updateTapBar() {
+        var bar = 0
+        if let clock { bar = (lines + (active?.bars ?? [:]).keys).filter { $0 < clock.starts.count }.min { abs(clock.starts[$0] - seconds) < abs(clock.starts[$1] - seconds) } ?? 0 }
+        if tapBar != bar { tapBar = bar }
+    }
+
     /// Called by the actual reader, never by a preview, index search or import.
     /// Restoring a score does not start the clock, AVPlayer, WebKit or a consent flow.
     func restoreScoreTiming() {
@@ -138,7 +243,7 @@ final class BackingSession {
         var track = savedScoreTrack ?? BackingTrack(id: score.id, name: score.title, source: .score)
         guard track.matches(score) else { throw BackingError.stale }
         if !track.hasRecordedTiming { track.method = canChooseLines ? method : .screen }
-        let position = keepPosition ? seconds : 0
+        let position = keepPosition && !isTab ? seconds : 0, practice = keepPosition ? practice : nil
         let speed = keepPosition ? rate : scoreTiming?.practiceRate ?? 1
         if scoreOnly {
             // The reader sees the same score ID, so it won't send a new layout.
@@ -151,9 +256,75 @@ final class BackingSession {
         } else {
             try select(track)
         }
-        followingSaved = track.hasRecordedTiming
+        followingSaved = isTab || track.hasRecordedTiming
         if rates.contains(speed) { rate = speed }
         seek(position)
+        if let practice { resume(practice) }
+    }
+
+    /// Where one is in a tab, how fast, and what is repeated. A recording and the file count their seconds
+    /// differently, but the bars are the same.
+    struct Practice: Codable, Equatable {
+        var track: UUID?
+        /// Only on a recording that is not matched yet, where no bar is known. They belong to that recording alone.
+        var seconds: Double?
+        var ends: [Double] = []
+        var rate = 1.0
+        /// Nothing at the start of the score alone, for a recording begins with its intro.
+        var bar: TabClock.Turn?
+        /// The first bar, and the last one once it is set.
+        var loop: [TabClock.Turn] = []
+    }
+
+    private var practice: Practice? {
+        guard isTab, let active else { return nil }
+        var result = Practice(track: scoreOnly ? nil : active.id, rate: rate)
+        guard let clock else {
+            result.seconds = seconds
+            result.ends = [loopStart, loopEnd].compactMap { $0 }
+            return result
+        }
+        if seconds >= clock.starts[0], !(scoreOnly && seconds == 0) { result.bar = clock.turn(at: clock.place(at: seconds).visit) }
+        result.loop = [loopStart, loopEnd?.nextDown].compactMap { $0.map { clock.turn(at: clock.place(at: $0).visit) } }
+        return result
+    }
+
+    private func resume(_ practice: Practice) {
+        // Only the video itself can tell whether it knows a speed of its own.
+        if rates.contains(practice.rate) || waitsForPlay && 0.25...4 ~= practice.rate { rate = practice.rate }
+        if let time = practice.seconds, practice.track == active?.id {
+            seek(time)
+            if let start = practice.ends.first { restoreLoop(from: start, to: practice.ends.dropFirst().first) }
+        }
+        guard let clock else { return }
+        // A recording may begin after these bars, or end before them. A loop needs enough of them to go round.
+        func isHeard(_ first: Int, _ last: Int, for least: Double) -> Bool { clock.starts[last + 1] > least && (duration <= 0 || clock.starts[first] < duration - least) }
+        if let bar = practice.bar.flatMap(clock.place(of:)), isHeard(bar, bar, for: 0) { seek(clock.starts[bar]) }
+        // A loop of which a bar is gone is no loop any more.
+        let ends = practice.loop.compactMap(clock.place(of:))
+        guard let first = ends.first, let last = ends.last, ends.count == practice.loop.count, first <= last, isHeard(first, last, for: 0.25) else { return }
+        restoreLoop(from: max(0, clock.starts[first]), to: ends.count > 1 ? clock.starts[last + 1] : nil)
+    }
+
+    /// Kept for the next time this tab is opened, also after the app has ended.
+    func keepPractice() {
+        guard let practice else { return }
+        if practice == Practice() { Self.forgetPractice(for: score.id) }
+        else { UserDefaults.standard.set(try? JSONEncoder().encode(practice), forKey: Self.practiceKey(score.id)) }
+    }
+
+    /// Goes on where one had left. The recording is chosen again, but nothing sounds or connects before Play is pressed.
+    func returnToPractice() {
+        guard isTab, let data = UserDefaults.standard.data(forKey: Self.practiceKey(score.id)),
+              let practice = try? JSONDecoder().decode(Practice.self, from: data) else { return }
+        if let track = tracks.first(where: { $0.id == practice.track }), track.videoID == nil || YouTubeConsent.granted {
+            do {
+                try select(timed(track))
+                followingSaved = clock != nil
+                waitsForPlay = track.videoID != nil
+            } catch { message = error.localizedDescription }
+        }
+        resume(practice)
     }
 
     /// Close the player first, even when timing data is unavailable.
@@ -196,6 +367,7 @@ final class BackingSession {
     private var localPlayback: Bool { active != nil && video == nil && audio == nil }
     var clockLength: Double {
         if !scoreOnly { return duration }
+        if let fileClock { return fileClock.end }
         if usesLegacyTiming { return lastMark }
         return max(lastMark, timeline.estimatedEnd ?? 0)
     }
@@ -275,7 +447,7 @@ final class BackingSession {
 
     private func updateHighlight() {
         var visit: Int?
-        if activeMatchesScore, !usesLegacyTiming, responsive {
+        if activeMatchesScore, !usesLegacyTiming, responsive, !isTab || clock != nil {
             if measuringFirstLine { visit = 0 }
             else if method == .line { visit = visibleVisit }
             else if needsFirstLine, seconds > 0, page == 0 { visit = 0 }
@@ -283,10 +455,17 @@ final class BackingSession {
                 visit = timedVisit(at: seconds)
             }
         }
+        // A recording may start before the music does.
+        if let clock, manualTurn == nil, seconds < clock.starts[0] { visit = nil }
         if visit != highlightedVisit { highlightedVisit = visit }
+        if isTab { updateTapBar() }
     }
 
     var timingStatus: String? {
+        if isTab {
+            guard !scoreOnly else { return nil }
+            return active?.bars.map { localized("Matched at %1$@", $0.count) } ?? localized("Tap once as the bar begins")
+        }
         if needsFirstLine {
             if page != 0 { return localized("Go back to the start") }
             return seconds > 0 ? localized("Tap once as line 2 begins") : localized("Play starts the first line")
@@ -387,6 +566,16 @@ final class BackingSession {
     func selectForPlayback(_ track: BackingTrack, method: RecordingMethod? = nil) throws {
         guard track.videoID == nil || YouTubeConsent.granted else { throw BackingError.consentRequired }
         guard !timingLoadFailed else { throw ScoreTimingError.unreadable }
+        if isTab {
+            if active?.id != track.id {
+                let practice = practice
+                try select(timed(track))
+                followingSaved = clock != nil
+                if let practice { resume(practice) }
+            }
+            if track.videoID != nil { startVideoSetup() }
+            return
+        }
         if scoreTiming == nil && track.hasRecordedTiming { loadScoreTiming() }
         if active?.id != track.id {
             let fromScore = scoreOnly
@@ -477,8 +666,11 @@ final class BackingSession {
         let remaining = tracks.filter { $0.id != track.id }
         try store.save(remaining)
         if active?.id == track.id {
+            // A tab goes on alone where one is, as when the recording is switched off.
+            let practice = practice
             disconnect()
             restoreScoreTiming()
+            if let practice { resume(practice) }
         }
         tracks = remaining
         if lastTrackID == track.id {
@@ -556,6 +748,7 @@ final class BackingSession {
         }
         guard video == nil, let id = active?.videoID else { return }
         pause()
+        waitsForPlay = false
         rates = []
         video = VideoPlayerBridge(id: id, session: self)
     }
@@ -596,6 +789,11 @@ final class BackingSession {
         page = 0
         manualTurn = nil
         pendingSeek = nil
+        sought = nil
+        videoSample = nil
+        lastTap = nil
+        waitsForPlay = false
+        startsWhenReady = false
         rate = 1
         rates = []
         recording = false
@@ -744,7 +942,7 @@ final class BackingSession {
 
     func rewind() {
         recording = false
-        if scoreOnly { followingSaved = active?.hasRecordedTiming == true }
+        if scoreOnly { followingSaved = isTab || active?.hasRecordedTiming == true }
         manualTurn = nil
         clearLoop()
         seek(0)
@@ -773,7 +971,8 @@ final class BackingSession {
                 try persistTiming(track)
                 recording = true
             } catch { pause(); message = error.localizedDescription; return }
-        } else if !recording && track.linked {
+        } else if !recording && (track.linked || (clock != nil && !playing)) {
+            // A resting tab starts from the bar one has turned to. While it plays, a turn only looks ahead.
             if let time = time(forPage: target) { seek(time) }
             else { pause(); message = localized("This screen has no turn time yet. Tap to mark it when you’re ready.") }
         }
@@ -914,16 +1113,25 @@ final class BackingSession {
             duration = length
             if active?.rowTiming?.guide != nil { refreshEntrySummary() }
         }
+        if video != nil { videoSample = (now(), time) }
         let limit = localPlayback ? playbackLimit : duration
         let reachedEnd = limit > 0 && time >= limit
         let wasPlaying = playing
         if playing != running { playing = running }
-        if let start = loopStart, let end = loopEnd, time >= end, running || (wasPlaying && reachedEnd) {
-            seek(start)
+        // The music may end before B: a short recording, or a last turn that was moved. Players stop a little before the length they told.
+        let end = min(loopEnd ?? .infinity, limit > 0 ? limit : .infinity)
+        let stopped = limit > 0 && !running && wasPlaying && time >= limit - 0.25
+        if let start = loopStart, loopEnd != nil, end - start > 0.25, stopped || (running && time >= end) {
+            // What went past B belongs to the next round, or the loop falls behind a recording that runs beside it.
+            seek(start + (running && seconds < end ? (time - end).truncatingRemainder(dividingBy: end - start) : 0))
             if !running { togglePlay() }
             return
         }
-        let position = limit > 0 ? min(time, limit) : time
+        var position = limit > 0 ? min(time, limit) : time
+        // A player counts in steps and may stand a little before the bar it was sent to. That must not be the bar before.
+        if let target = sought, position != target {
+            if position < target, target - position < 0.002 { position = target } else { sought = nil }
+        }
         if seconds != position { seconds = position }
         follow(seconds)
         if reachedEnd && (running || wasPlaying) {
@@ -939,9 +1147,24 @@ final class BackingSession {
         }
     }
 
+    /// A video that was chosen the last time is opened by the first press of Play, and starts once it is there.
+    @ObservationIgnored private var waitsForPlay = false
+    @ObservationIgnored private var startsWhenReady = false
+
+    func videoIsReady() {
+        guard startsWhenReady else { return }
+        startsWhenReady = false
+        togglePlay()
+    }
+
     func togglePlay() {
         guard active != nil else { return }
         if playing { pause(); return }
+        if waitsForPlay {
+            startVideoSetup()
+            startsWhenReady = video != nil
+            return
+        }
         if videoFailed { startVideoSetup(); return }
         if !recording, let warning = timingWarning { message = warning; return }
         if localPlayback && !scoreOnly && playbackLimit <= 0 {
@@ -969,12 +1192,30 @@ final class BackingSession {
     /// Sampling uses elapsed monotonic time, not accumulated timer intervals.
     func tick() {
         guard localPlayback, playing, let anchor else { return }
-        let elapsed = anchor.instant.duration(to: now()).components
-        let delta = max(0, Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
-        update(time: anchor.seconds + delta * rate, length: duration, running: true)
+        update(time: anchor.seconds + elapsed(since: anchor.instant) * rate, length: duration, running: true)
+    }
+
+    private func elapsed(since instant: ContinuousClock.Instant) -> Double {
+        let elapsed = instant.duration(to: now()).components
+        return max(0, Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+    }
+
+    /// The clock at this instant, between two samples. Reading it neither turns nor saves anything.
+    var liveSeconds: Double {
+        guard playing, pendingSeek == nil else { return seconds }
+        var time = seconds
+        if let audio { time = audio.currentTime().seconds }
+        else if let anchor { time = anchor.seconds + elapsed(since: anchor.instant) * rate }
+        // A video that stops reporting must not run on by itself.
+        else if let videoSample { time = videoSample.seconds + min(0.5, elapsed(since: videoSample.instant)) * rate }
+        guard time.isFinite, time >= 0 else { return seconds }
+        let limit = localPlayback ? playbackLimit : duration
+        return min(time, (loopEnd ?? .infinity).nextDown, limit > 0 ? limit : .infinity)
     }
 
     func pause() {
+        // Whoever leaves while a video is still connecting does not want to hear it later.
+        startsWhenReady = false
         tick()
         stopPlayback()
     }
@@ -993,6 +1234,7 @@ final class BackingSession {
         firstLineStart = nil
         let target = max(0, min(requested, duration > 0 ? duration : requested))
         seconds = target
+        sought = !localPlayback && clock?.starts.contains(target) == true ? target : nil
         manualTurn = nil
         if recording { page = clockPage(at: target, early: false) }
         else { follow(target, force: true) }
@@ -1030,6 +1272,15 @@ final class BackingSession {
 
     func markLoop() {
         tick()
+        if let clock {
+            // Whole bars: a late tap must not make a loop that limps.
+            let bar = clock.place(at: seconds).visit
+            let from = max(0, clock.starts[bar])
+            guard let start = loopStart, start <= from else { loopStart = from; return }
+            loopEnd = clock.starts[bar + 1]
+            seek(start)
+            return
+        }
         if let start = loopStart {
             guard seconds > start + 0.25 else { message = localized("Set B after point A."); return }
             loopEnd = seconds
@@ -1037,5 +1288,8 @@ final class BackingSession {
         } else { loopStart = seconds }
     }
 
-    func clearLoop() { loopStart = nil; loopEnd = nil }
+    func clearLoop() { restoreLoop(from: nil, to: nil) }
+
+    /// An editor that is cancelled gives back the ends it was opened with, and so does a tab one comes back to.
+    func restoreLoop(from start: Double?, to end: Double?) { loopStart = start; loopEnd = end }
 }

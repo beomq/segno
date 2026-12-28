@@ -13,7 +13,7 @@ settings:
     TARGETED_DEVICE_FAMILY: '1,2'
     SUPPORTS_MACCATALYST: NO
     MARKETING_VERSION: '1.0'
-    CURRENT_PROJECT_VERSION: '16'
+    CURRENT_PROJECT_VERSION: '19'
 targets:
   TabTurn:
     productName: Segno
@@ -47,7 +47,7 @@ targets:
   TabTurnUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [TabTurnUITests]
+    sources: [TabTurnUITests, TabTurnTests/TestTabs.swift]
     dependencies:
       - target: TabTurn
     settings:

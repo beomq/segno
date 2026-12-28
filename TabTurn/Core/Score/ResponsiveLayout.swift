@@ -39,31 +39,7 @@ extension ReadingLayout {
         }
         let room = size.width > 0 ? size.height / size.width : 0
 
-        var windows: [(start: Int, entry: Int, end: Int)] = []
-        var entry = 0
-        while entry < heights.count {
-            var start: Int
-            var end: Int
-            if limit > 0 {
-                start = max(0, entry - min(overlap, limit - 1))
-                end = min(heights.count, start + limit)
-            } else {
-                // Keep as many preceding lines as fit at the requested width.
-                start = max(0, entry - overlap)
-                while start < entry && height(start..<entry + 1) * percent > room { start += 1 }
-                end = entry + 1
-                while end < heights.count && height(start..<end + 1) * percent <= room { end += 1 }
-
-                // If only new lines fit, trade the last slot for the previous line.
-                // A single slot always belongs to the new line.
-                if overlap > 0, entry > 0, start == entry, end > entry + 1 {
-                    start -= 1
-                    end -= 1
-                }
-            }
-            windows.append((start, entry, end))
-            entry = end
-        }
+        let windows = windows(count: heights.count, limit: limit, overlap: overlap) { height($0) * percent <= room }
         // A row count shares one scale, set by the tallest screen, through the last one.
         let fraction = limit > 0
             ? windows.map { room / height($0.start..<$0.end) }.reduce(percent, min)
@@ -89,5 +65,35 @@ extension ReadingLayout {
             return page
         }
         return ReadingLayout(pages: pages, position: pages.lastIndex { $0.id <= position } ?? 0)
+    }
+
+    /// The rows of each screen: from a retained one, the first new one, and the end.
+    static func windows(count: Int, limit: Int, overlap: Int, fits: (Range<Int>) -> Bool) -> [(start: Int, entry: Int, end: Int)] {
+        var windows: [(start: Int, entry: Int, end: Int)] = []
+        var entry = 0
+        while entry < count {
+            var start: Int
+            var end: Int
+            if limit > 0 {
+                start = max(0, entry - min(overlap, limit - 1))
+                end = min(count, start + limit)
+            } else {
+                // Keep as many preceding lines as fit at the requested width.
+                start = max(0, entry - overlap)
+                while start < entry && !fits(start..<entry + 1) { start += 1 }
+                end = entry + 1
+                while end < count && fits(start..<end + 1) { end += 1 }
+
+                // If only new lines fit, trade the last slot for the previous line.
+                // A single slot always belongs to the new line.
+                if overlap > 0, entry > 0, start == entry, end > entry + 1 {
+                    start -= 1
+                    end -= 1
+                }
+            }
+            windows.append((start, entry, end))
+            entry = end
+        }
+        return windows
     }
 }

@@ -17,14 +17,14 @@ final class ScorePracticeTests: XCTestCase {
         add(image)
     }
 
-    private func openBlankScore(_ language: String, source: URL? = nil) throws {
+    private func openBlankScore(_ language: String, source: URL? = nil, textSize: String? = nil) throws {
         continueAfterFailure = false
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let url = source ?? folder.appending(path: "Étude 100% · 春.pdf")
         if !FileManager.default.fileExists(atPath: url.path) { try writeScore(to: url) }
-        launchScore(language, url: url)
+        launchScore(language, url: url, textSize: textSize)
     }
 
     private func writeScore(to url: URL) throws {
@@ -44,11 +44,11 @@ final class ScorePracticeTests: XCTestCase {
         }
     }
 
-    private func launchScore(_ language: String, url: URL) {
+    private func launchScore(_ language: String, url: URL, textSize: String? = nil) {
         let region = ["ko": "ko_KR", "ja": "ja_JP", "en": "en_US", "es": "es_ES", "pt-BR": "pt_BR"][language]!
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region,
                                "-editorGuideSeen", "YES", "-scanNoticeSeen", "YES", "-importRowLimit", "1",
-                               "-youTubePrivacyV1", "NO"]
+                               "-youTubePrivacyV1", "NO"] + (textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
         app.launch()
         XCTAssertTrue(app.buttons["backing"].waitForExistence(timeout: 14))
@@ -84,6 +84,53 @@ final class ScorePracticeTests: XCTestCase {
         mark.tap()
         XCTAssertTrue(app.buttons["finishRecording"].waitForExistence(timeout: 3))
         shot("marked-\(language)")
+    }
+
+    func testCancelGivesBackTheLoopTheEditorWasOpenedWith() throws {
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        let options = app.buttons["backingOptions"], mark = app.buttons["markBackingLoop"], clear = app.buttons["clearBackingLoop"]
+        func openLoop() {
+            XCTAssertTrue(options.waitForExistence(timeout: 5))
+            options.tap()
+            let loop = app.buttons.matching(NSPredicate(format: "label CONTAINS '구간 반복'")).firstMatch, form = app.collectionViews.firstMatch
+            XCTAssertTrue(form.waitForExistence(timeout: 4))
+            for _ in 0..<4 where !loop.exists || !loop.isHittable { form.swipeUp() }
+            loop.tap()
+            for _ in 0..<3 where !mark.exists || !mark.isHittable { form.swipeUp() }
+        }
+        openLoop()
+        XCTAssertTrue(mark.label.contains("A"), mark.label)
+        mark.tap()
+        XCTAssertTrue(clear.waitForExistence(timeout: 3))
+        app.buttons["취소"].tap()
+        openLoop()
+        XCTAssertFalse(clear.exists, "Nothing was kept")
+        XCTAssertTrue(mark.label.contains("A"), mark.label)
+        // What was saved stays, also after a later cancel.
+        mark.tap()
+        app.buttons["saveTiming"].tap()
+        openLoop()
+        clear.tap()
+        app.buttons["취소"].tap()
+        openLoop()
+        XCTAssertTrue(clear.exists)
+    }
+
+    func testEachMarkingUnitGrowsWithTheText() throws {
+        try openBlankScore("ko", textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        app.buttons["backing"].tap()
+        let screen = app.buttons["화면마다"], line = app.buttons["줄마다"]
+        XCTAssertTrue(screen.waitForExistence(timeout: 5))
+        shot("units-large")
+        for unit in [screen, line] { XCTAssertGreaterThan(unit.frame.height, 60, unit.label) }
+        XCTAssertTrue(screen.isSelected)
+        line.tap()
+        XCTAssertTrue(line.isSelected)
+        XCTAssertFalse(screen.isSelected)
+        shot("units-line")
     }
 
     func testFullScreenShowsOnlyTheTimeToAnActualTurn() throws {
@@ -317,6 +364,170 @@ final class ScorePracticeTests: XCTestCase {
 
     func testPortugueseTimingAndPractice() throws {
         try checkLocalizedPractice("pt-BR", page: "PDF pág. 2", heading: "Viradas e prática")
+    }
+
+    /// A Guitar Pro file needs no marks: it opens ready to play, slow or in a loop of whole bars.
+    func testATabPlaysByTheBeatsOfItsFile() throws {
+        continueAfterFailure = false
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).gp")
+        try TestTabs.song.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "1"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
+        app.launch()
+        let play = app.buttons["playBacking"], loop = app.buttons["loopBars"], paper = app.descendants(matching: .any)["paper"]
+        XCTAssertTrue(play.waitForExistence(timeout: 14))
+        XCTAssertFalse(app.buttons["backing"].exists)
+        XCTAssertFalse(app.buttons["backingOptions"].exists)
+        XCTAssertEqual(paper.value as? String, "현재 1마디")
+        shot("tab-open")
+
+        // The ends of the loop are set at rest. Then every bar in it comes round again until it is seen.
+        loop.tap()
+        XCTAssertEqual(loop.label, "이 마디까지 반복")
+        app.buttons["next"].tap()
+        let end = try XCTUnwrap((paper.value as? String)?.filter(\.isNumber))
+        XCTAssertNotEqual(end, "1")
+        loop.tap()
+        XCTAssertEqual(loop.label, "반복 해제")
+        XCTAssertEqual(loop.value as? String, "1–\(end)")
+        XCTAssertEqual(paper.value as? String, "현재 1마디")
+        app.buttons["mediaRate"].tap()
+        app.buttons["2배"].tap()
+        play.tap()
+        for bar in ["2", end, "1"] {
+            wait(for: [expectation(for: NSPredicate(format: "value == '현재 \(bar)마디'"), evaluatedWith: paper)], timeout: 40)
+        }
+        shot("tab-playing")
+        play.tap()
+        loop.tap()
+        XCTAssertEqual(loop.label, "이 마디부터 반복")
+
+        app.buttons["layout"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tabWords"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.descendants(matching: .any)["tabPart"].exists, "One part to play leaves nothing to choose")
+        shot("tab-layout")
+        let words = app.descendants(matching: .any)["tabWords"].firstMatch
+        words.tap()
+        app.buttons["없음"].firstMatch.tap()
+        app.buttons["cancelLayout"].tap()
+        app.buttons["layout"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '노래'")).firstMatch.waitForExistence(timeout: 4), "Cancel gives the words back")
+    }
+
+    func testATabGoesOnAfterTheAppHasEndedAndBesideAnotherWithTheSameLines() throws {
+        continueAfterFailure = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tab = folder.appending(path: "song.gp"), audio = folder.appending(path: "Practice.wav")
+        try TestTabs.song.write(to: tab)
+        try TestTabs.silence(seconds: 60).write(to: audio)
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        let match = app.buttons["matchBar"], paper = app.descendants(matching: .any)["paper"]
+        func launchWithRecording() {
+            app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = tab.path
+            app.launchEnvironment["TABTURN_TEST_AUDIO"] = audio.path
+            app.launch()
+            XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 14))
+            app.buttons["practiceMedia"].tap()
+            let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).firstMatch
+            XCTAssertTrue(track.waitForExistence(timeout: 5))
+            track.tap()
+            XCTAssertTrue(match.waitForExistence(timeout: 5))
+        }
+        launchWithRecording()
+        match.tap()
+        XCTAssertEqual(paper.value as? String, "현재 1마디")
+        app.buttons["next"].tap()
+        wait(for: [expectation(for: NSPredicate(format: "value BEGINSWITH '현재' AND value != '현재 1마디'"), evaluatedWith: paper)], timeout: 5)
+        let left = try XCTUnwrap(paper.value as? String)
+        // The home button of an open Duo is not always heard. Another app in front sends this one away on every device.
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
+        wait(for: [expectation(for: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), evaluatedWith: app)], timeout: 20)
+        app.terminate()
+
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = nil
+        app.launchEnvironment["TABTURN_TEST_AUDIO"] = nil
+        app.launch()
+        let score = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open.'")).firstMatch
+        XCTAssertTrue(score.waitForExistence(timeout: 14))
+        score.tap()
+        XCTAssertTrue(match.waitForExistence(timeout: 8), "The recording is chosen again")
+        XCTAssertEqual(paper.value as? String, left)
+        shot("goes-on")
+        app.terminate()
+
+        // A second copy has the same lines. What was chosen on its wheel is not meant for the first.
+        launchWithRecording()
+        app.buttons["chooseBar"].tap()
+        let wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 4))
+        wheel.adjust(toPickerWheelValue: "10마디")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(wheel.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(match.label, "10마디 시작")
+        for copy in 0..<2 where match.label == "10마디 시작" {
+            app.buttons["songs"].tap()
+            let entry = app.buttons.matching(NSPredicate(format: "label == '강을 따라'")).element(boundBy: copy)
+            XCTAssertTrue(entry.waitForExistence(timeout: 4))
+            entry.tap()
+            _ = entry.waitForNonExistence(timeout: 4)
+            _ = match.waitForExistence(timeout: 4)
+        }
+        XCTAssertEqual(paper.value as? String, left)
+        XCTAssertNotEqual(match.label, "10마디 시작")
+        shot("other-tab")
+    }
+
+    func testOneTapMatchesARecordingToATab() throws {
+        continueAfterFailure = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tab = folder.appending(path: "song.gp"), audio = folder.appending(path: "Practice.wav")
+        try TestTabs.song.write(to: tab)
+        try TestTabs.silence(seconds: 60).write(to: audio)
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = tab.path
+        app.launchEnvironment["TABTURN_TEST_AUDIO"] = audio.path
+        app.launch()
+        let play = app.buttons["playBacking"], match = app.buttons["matchBar"], paper = app.descendants(matching: .any)["paper"]
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 14))
+        app.buttons["practiceMedia"].tap()
+        let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 5))
+        shot("match-picker")
+        track.tap()
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        XCTAssertEqual(match.label, "1마디 시작")
+        XCTAssertNil((paper.value as? String).flatMap { $0.isEmpty ? nil : $0 }, "No bar is shown before the first tap")
+        play.tap()
+        wait(for: [expectation(for: NSPredicate(format: "NOT label BEGINSWITH '0:00'"), evaluatedWith: app.staticTexts["mediaTime"])], timeout: 8)
+        shot("match-waiting")
+        match.tap()
+        wait(for: [expectation(for: NSPredicate(format: "label != '1마디 시작'"), evaluatedWith: match)], timeout: 25)
+        shot("match-playing")
+        play.tap()
+        app.buttons["chooseBar"].tap()
+        let wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(wheel.waitForExistence(timeout: 4))
+        wheel.adjust(toPickerWheelValue: "10마디")
+        wait(for: [expectation(for: NSPredicate(format: "value == '10마디'"), evaluatedWith: wheel)], timeout: 6)
+        shot("match-choosing")
+        XCTAssertEqual(app.buttons["matchChosen"].label, "10마디 시작")
+        app.buttons["matchChosen"].tap()
+        XCTAssertTrue(wheel.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(paper.value as? String, "현재 10마디")
+        app.buttons["chooseBar"].tap()
+        XCTAssertTrue(app.buttons["clearBars"].waitForExistence(timeout: 4))
+        app.buttons["clearBars"].tap()
+        XCTAssertEqual(match.label, "1마디 시작")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 5), "The tab goes on alone")
+        XCTAssertFalse(match.exists)
     }
 
     private func checkLocalizedPractice(_ language: String, page: String, heading: String) throws {

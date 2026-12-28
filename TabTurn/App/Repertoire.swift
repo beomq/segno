@@ -22,6 +22,13 @@ final class Repertoire {
     private(set) var importedPages: [MusicPage] = []
     private var rows: [MusicPage] = []
     private var paper: [PageGeometry]?
+    /// The notes of an open tab. Its rows follow the width of the screen.
+    private(set) var tune: TabTune?
+    @ObservationIgnored private var sheet: (width: CGFloat, part: TabPart, sheet: TabSheet)?
+    /// Asks once after an import which of several parts is played.
+    var choosingPart = false
+    /// Said each time such a tab is opened, until it is closed.
+    var showJumpNote = false
     @ObservationIgnored private var packed: (size: CGSize, options: LayoutOptions, fitTallRows: Bool, pages: [MusicPage])?
     var display = ScoreDisplay()
     var useRows: Bool {
@@ -78,16 +85,17 @@ final class Repertoire {
         position = translated(index, fromFixed: !useRows, toFixed: display.fixed)
     }
 
-    private func rememberPlace() {
+    func rememberPlace() {
         guard let selection else { return }
         places[selection.id] = position
+        backing?.keepPractice()
     }
 
     var editor: SavedScore?
     var showImportTip = false
 
     func editCurrent() {
-        guard let selection, !usingArrangement else { return }
+        guard let selection, !usingArrangement, tune == nil else { return }
         showImportTip = false
         editor = selection
     }
@@ -109,17 +117,31 @@ final class Repertoire {
             error = localized("Can’t open the saved PDF. Import the original again.")
             return
         }
+        var score = score, notes: TabTune?, recounted = false
+        if score.tab != nil {
+            guard let tune = try? TabFile.read(Data(contentsOf: score.sourceURL)) else {
+                error = localized("Can’t open the saved tab. Import the file again.")
+                return
+            }
+            recounted = TabCover.fit(&score, to: tune)
+            notes = tune
+        }
         rememberPlace()
         showImportTip = false
+        choosingPart = false
+        showJumpNote = notes?.hasJumps == true
+        tune = notes
+        sheet = nil
         document = pdf
         // Old metadata had no geometry. Inspect it only here, never when a turn is saved.
         paper = score.paper ?? (1...pdf.numberOfPages).compactMap { index in
             pdf.page(at: index).map { PageGeometry($0, song: score.arrangement) }
         }
-        arrange(score, preview: preview)
+        arrange(score, preview: preview, recounted: recounted)
         if !preview {
             let limit = score.arrangement?.lines.count ?? (useRows ? rows.count : importedPages.count)
             if let entry = places[score.id], (0..<limit).contains(entry) { position = entry }
+            backing?.returnToPractice()
             shelf.visited(score.id)
             Task {
                 if await ScoreLibrary.shared.addMissingCover(to: score) { covers.replaced(score.id) }
@@ -127,15 +149,18 @@ final class Repertoire {
         }
     }
 
-    private func arrange(_ score: SavedScore, preview: Bool = false) {
+    private func arrange(_ score: SavedScore, preview: Bool = false, recounted: Bool = false) {
         packed = nil
         backing?.disconnect()
-        backing = BackingSession(score: score, preview: preview)
+        backing = BackingSession(score: score, preview: preview, clock: tune.map(TabClock.init), recounted: recounted)
         if !preview { backing?.restoreScoreTiming() }
         selection = score
         if let arrangement = score.arrangement { fixedOptions = TurnOptions(song: arrangement, defaults: .standard) }
         display = ScoreDisplay.load(score)
-        if score.arrangement == nil {
+        if tune != nil {
+            importedPages = []
+            rows = []
+        } else if score.arrangement == nil {
             keepLastLine = UserDefaults.standard.object(forKey: "carry.\(score.id)") as? Bool ?? true
             if let document {
                 if score.rowSlices != nil, let first = paper?.first, first.opening == nil,
@@ -155,7 +180,7 @@ final class Repertoire {
         guard selection == nil, !loading else { return }
         operation = localized("Loading scores")
         listFailure = nil
-        defer { operation = nil }
+        defer { operation = nil; hasReadShelf = true }
         do {
             scores = try await ScoreLibrary.shared.list()
             #if DEBUG && targetEnvironment(simulator)
@@ -186,13 +211,44 @@ final class Repertoire {
     }
     #endif
 
+    /// Files other apps have handed over, in the order they came.
+    private var received: [URL] = []
+    private var hasReadShelf = false
+    /// They wait for the shelf to be read and for whatever is being edited or asked.
+    var canTakeFile: Bool { !received.isEmpty && hasReadShelf && isReading && !choosingPart }
+
+    func receive(_ url: URL) {
+        guard url.isFileURL else { return }
+        received.append(url)
+        takeNextFile()
+    }
+
+    /// iOS puts copies from other apps into this folder of the app.
+    static func isHandedOver(_ url: URL) -> Bool {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        return url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.resolvingSymlinksInPath().path
+    }
+
+    func takeNextFile() {
+        guard canTakeFile else { return }
+        backing?.pause()
+        add(received.removeFirst())
+    }
+
     func add(_ url: URL, copyOf original: SavedScore? = nil, openAfterImport: Bool = true) {
         guard !loading else { return }
-        operation = original == nil ? localized("Importing PDF") : localized("Making a copy")
+        let isTab = original == nil && TabFile.extensions.contains(url.pathExtension.lowercased())
+        operation = isTab ? localized("Opening the tab") : original == nil ? localized("Importing PDF") : localized("Making a copy")
         Task {
-            defer { operation = nil }
+            defer {
+                operation = nil
+                // The library has its own copy now. A file one has picked is never touched.
+                if Self.isHandedOver(url) { try? FileManager.default.removeItem(at: url) }
+                takeNextFile()
+            }
             do {
-                let score = try await ScoreLibrary.shared.importPDF(from: url, copyOf: original)
+                let score = isTab ? try await ScoreLibrary.shared.importTab(from: url)
+                    : try await ScoreLibrary.shared.importPDF(from: url, copyOf: original)
                 #if DEBUG && targetEnvironment(simulator)
                 if original == nil, ProcessInfo.processInfo.environment["TABTURN_TEST_OPEN_PDF"] == url.path {
                     try await attachTestAudio(to: score)
@@ -210,6 +266,8 @@ final class Repertoire {
                 if original != nil {
                     // The musician explicitly chose “Edit a copy”.
                     editCurrent()
+                } else if let tune {
+                    choosingPart = tune.tracks.count(where: \.isPlayable) > 1
                 } else {
                     showImportTip = !UserDefaults.standard.bool(forKey: "scanNoticeSeen")
                 }
@@ -334,7 +392,9 @@ final class Repertoire {
         }
         if let selection, removed.contains(selection.id) { showLibrary() }
         for id in removed {
+            // Only now, for a score that was open has just been left.
             places[id] = nil
+            BackingSession.forgetPractice(for: id)
             covers.forget(id)
         }
         scores.removeAll { removed.contains($0.id) }
@@ -342,6 +402,33 @@ final class Repertoire {
         if let first = failed.first {
             error = failed.count == 1 ? first : localized("Couldn’t delete %1$@.\n%2$@", failed.count, first)
         }
+    }
+
+    /// Another part of the same tab. Its bars keep their times, so the place is kept too.
+    func play(_ part: TabPart) {
+        guard var score = selection, let tune, score.tab != part else { return }
+        score.tab = part
+        if let bars = score.rowSlices {
+            for (index, visit) in tune.visits.enumerated() where bars.indices.contains(index) {
+                score.rowSlices?[index].rests = tune.tracks[part.track].bars[visit.bar].allSatisfy(\.isRest)
+            }
+        }
+        selection = score
+        packed = nil
+        if let index = scores.firstIndex(where: { $0.id == score.id }) { scores[index] = score }
+        Task {
+            do { try await ScoreLibrary.shared.save(score) }
+            catch { self.error = error.localizedDescription }
+        }
+    }
+
+    /// Smaller music is laid out for a wider sheet, so that a row holds more bars.
+    private func tabPages(_ tune: TabTune, _ part: TabPart, bars: [ScoreSlice], size: CGSize) -> [MusicPage] {
+        let width = max(240, size.width * 100 / CGFloat(min(max(display.options.percent, 40), 100)))
+        if sheet?.width != width || sheet?.part != part {
+            sheet = (width, part, TabSheet(TabPaper(tune, track: part.track, words: part.words, width: width)))
+        }
+        return ReadingLayout.tab(sheet!.sheet, bars: bars, size: size, options: display.options).pages
     }
 
     func layout(for size: CGSize) -> ReadingLayout {
@@ -353,6 +440,9 @@ final class Repertoire {
             let fitTallRows = hasBacking || (!usingArrangement && selection?.rowSlices != nil)
             if let packed, packed.options == options && packed.size == size && packed.fitTallRows == fitTallRows {
                 pages = packed.pages
+            } else if let tune, let part = selection?.tab, let bars = selection?.rowSlices {
+                pages = tabPages(tune, part, bars: bars, size: size)
+                packed = (size, options, fitTallRows, pages)
             } else {
                 pages = ReadingLayout.responsive(song: selection?.arrangement, rows: rows, size: size,
                                                  options: options, position: position, fitTallRows: fitTallRows).pages
@@ -418,6 +508,10 @@ final class Repertoire {
         rows = []
         paper = nil
         packed = nil
+        tune = nil
+        sheet = nil
+        choosingPart = false
+        showJumpNote = false
         document = nil
         showImportTip = false
         selection = nil

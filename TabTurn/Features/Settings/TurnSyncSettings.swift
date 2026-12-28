@@ -13,6 +13,8 @@ struct TurnSyncEvents: ViewModifier {
             content
                 .onChange(of: phase) { _, new in
                     if new == .active { book.sync.request(book, refresh: true) }
+                    // The app may be ended from here without another word.
+                    else { book.rememberPlace() }
                 }
                 .onChange(of: book.operation) { _, new in
                     if new == nil { book.sync.request(book) }

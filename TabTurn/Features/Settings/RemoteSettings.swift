@@ -25,7 +25,8 @@ struct RemoteSettings: View {
                         } label: {
                             LabeledContent(localized("Page turns & practice"), value: book.backing?.scoreOnly == true ? localized("Score only") : book.backing?.active?.name ?? localized("Set up"))
                         }.accessibilityIdentifier("settingsBacking")
-                        if book.hasBacking {
+                        // A tab brings its own times.
+                        if book.hasBacking, score.tab == nil {
                             Button(localized("Edit timing and loop a section")) { show(.timing) }
                                 .accessibilityIdentifier("settingsTiming")
                         }

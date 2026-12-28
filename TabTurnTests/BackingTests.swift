@@ -948,7 +948,7 @@ final class BackingTests: XCTestCase {
         clock.update(time: 6.9, length: 30, running: true)
         XCTAssertEqual(clock.page, 1)
         clock.update(time: 7.1, length: 30, running: true)
-        XCTAssertEqual(clock.seconds, 1)
+        XCTAssertEqual(clock.seconds, 1.1, accuracy: 0.001)
         XCTAssertEqual(clock.page, 0)
         clock.clearLoop()
         clock.update(time: 7.1, length: 30, running: true)
@@ -1443,7 +1443,7 @@ final class BackingTests: XCTestCase {
         session.markLoop()
         now = now.advanced(by: .seconds(4))
         session.tick()
-        XCTAssertEqual(session.seconds, 1, accuracy: 0.001)
+        XCTAssertEqual(session.seconds, 3, accuracy: 0.001)
         session.clearLoop()
         session.seek(29)
         now = now.advanced(by: .seconds(2))
@@ -1451,6 +1451,50 @@ final class BackingTests: XCTestCase {
         XCTAssertEqual(session.seconds, 30)
         XCTAssertFalse(session.playing)
         XCTAssertNil(session.video)
+    }
+
+    func testALoopKeepsTimeWithARecordingBesideIt() throws {
+        let score = SavedScore(title: "반복", slices: [ScoreSlice(page: 1), ScoreSlice(page: 2)])
+        var now = ContinuousClock.now
+        let session = BackingSession(score: score, now: { now })
+        var track = BackingTrack(name: "구간", source: .youtube("M7lc1UVf-VE"))
+        track.mediaDuration = 30
+        try session.select(track)
+        defer { session.disconnect() }
+        for time in [2.0, 4.0] { session.seek(time); session.markLoop() }
+        session.togglePlay()
+        for _ in 0..<401 { now = now.advanced(by: .milliseconds(57)); session.tick() }
+        XCTAssertEqual(session.seconds, 2 + (401 * 0.057).truncatingRemainder(dividingBy: 2), accuracy: 0.001)
+        // Whoever moves past B while it plays starts again from A.
+        session.seek(9)
+        now = now.advanced(by: .milliseconds(50))
+        session.tick()
+        XCTAssertEqual(session.seconds, 2)
+    }
+
+    func testALoopGoesBackWhereTheMusicEndsBeforeB() throws {
+        let score = SavedScore(title: "반복", slices: [ScoreSlice(page: 1), ScoreSlice(page: 2)])
+        let session = BackingSession(score: score)
+        try session.select(BackingTrack(name: "구간", source: .youtube("M7lc1UVf-VE")))
+        defer { session.disconnect() }
+        session.update(time: 0, length: 8, running: false)
+        for time in [2.0, 7.95] { session.seek(time); session.markLoop() }
+        session.update(time: 7.8, length: 7.87, running: true)
+        session.update(time: 7.9, length: 7.87, running: true)
+        XCTAssertTrue(session.playing)
+        XCTAssertEqual(session.seconds, 2.03, accuracy: 0.001)
+        // A player stops by itself, a little before the length it told.
+        session.update(time: 7.8, length: 7.87, running: true)
+        session.update(time: 7.85, length: 7.87, running: false)
+        XCTAssertTrue(session.playing)
+        XCTAssertEqual(session.seconds, 2)
+        session.pause()
+        session.update(time: 7.87, length: 7.87, running: false)
+        XCTAssertFalse(session.playing, "Who has paused stays paused")
+        // Nothing is left between A and an end that has come before it.
+        session.update(time: 1.9, length: 2.1, running: true)
+        session.update(time: 2.1, length: 2.1, running: true)
+        XCTAssertFalse(session.playing)
     }
 
     func testClosingNewVideoRejectsLateEventsAndKeepsTrackForOfflineClock() throws {
