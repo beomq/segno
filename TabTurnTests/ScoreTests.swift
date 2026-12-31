@@ -104,6 +104,254 @@ final class ScoreTests: XCTestCase {
         XCTAssertFalse(book.backing?.playing == true)
     }
 
+    private let pageSize = CGSize(width: 400, height: 480)
+
+    @MainActor private func numberedPDF(_ order: [Int]) async throws -> SavedScore {
+        let file = URL.temporaryDirectory.appending(path: UUID().uuidString + ".pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let count = try XCTUnwrap(order.max())
+        try UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize)).writePDF(to: file) { pdf in
+            for number in 1...count {
+                pdf.beginPage()
+                ("\(number)" as NSString).draw(at: CGPoint(x: 20, y: 20))
+                for i in 0..<number { pdf.cgContext.fill(CGRect(x: 20 + i * 30, y: 60, width: 20, height: 20)) }
+            }
+        }
+        let imported = try await ScoreLibrary.shared.importPDF(from: file)
+        let recent = UserDefaults.standard.stringArray(forKey: "library.recent")
+        addTeardownBlock {
+            UserDefaults.standard.set(recent, forKey: "library.recent")
+            UserDefaults.standard.removeObject(forKey: "display.\(imported.id)")
+            UserDefaults.standard.removeObject(forKey: "carry.\(imported.id)")
+            try await ScoreLibrary.shared.remove(imported)
+        }
+        var score = imported
+        score.title = "7"
+        score.rowSlices = order.map { ScoreSlice(page: $0) }
+        score.hasEditedOrder = true
+        try await ScoreLibrary.shared.save(score)
+        ScoreDisplay(options: LayoutOptions(rowLimit: 1, overlap: 0)).store(score.id)
+        return score
+    }
+
+    @MainActor private func configureReader(_ book: Repertoire) throws -> BackingSession {
+        let session = try XCTUnwrap(book.backing)
+        let pages = book.layout(for: pageSize).pages
+        session.configure(entries: pages.map(\.id), retained: pages.map { $0.id - $0.visibleStart }, responsive: book.useRows)
+        return session
+    }
+
+    @MainActor private func markThroughSecondSeven(_ book: Repertoire) async throws -> SavedScore {
+        let score = try await numberedPDF([1, 2, 3, 4, 5, 6, 7, 3, 7, 8])
+        book.open(score)
+        let session = try XCTUnwrap(book.backing)
+        XCTAssertNil(try session.store.loadTiming())
+        try session.useScoreClock()
+        _ = try configureReader(book)
+        let pages = book.layout(for: pageSize).pages
+        XCTAssertEqual(pages.count, 10)
+        for _ in 1...8 {
+            session.seek(session.seconds + 10)
+            session.recordNextTurn(pageCount: pages.count, wide: false)
+        }
+        session.finishRecording()
+        book.rememberBackingEntry(book.layout(for: pageSize).current.id)
+        XCTAssertEqual(session.page, 8)
+        XCTAssertEqual(session.active?.rowTiming?.times, [1: 10, 2: 20, 3: 30, 4: 40, 5: 50, 6: 60, 7: 70, 8: 80])
+        return score
+    }
+
+    @MainActor func testMarkedPDFReturnRestoresExactVisitAndStoppedTime() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let b = try await numberedPDF([1])
+        let a = try await markThroughSecondSeven(book)
+        let file = BackingStore(score: a).timingURL
+        let before = try Data(contentsOf: file)
+        book.open(a)
+        XCTAssertEqual(book.backing?.seconds, 80)
+        book.showLibrary()
+        book.open(b)
+        XCTAssertEqual(a.title, b.title)
+        XCTAssertNotEqual(a.id, b.id)
+        XCTAssertNil(book.backing?.active)
+        XCTAssertEqual(book.backing?.seconds, 0)
+        book.showLibrary()
+        book.open(a)
+        let session = try configureReader(book)
+        XCTAssertEqual(book.layout(for: pageSize).current.slice?.page, 7)
+        XCTAssertEqual(book.layout(for: pageSize).index, 8)
+        XCTAssertEqual(session.page, 8)
+        XCTAssertEqual(session.seconds, 80)
+        XCTAssertTrue(session.scoreOnly)
+        XCTAssertFalse(session.playing)
+        XCTAssertFalse(session.recording)
+        XCTAssertNil(session.audioIdentity)
+        XCTAssertNil(session.video)
+        book.turn(1, size: pageSize)
+        XCTAssertEqual(book.layout(for: pageSize).current.slice?.page, 8)
+        XCTAssertEqual(book.layout(for: pageSize).index, 9)
+        XCTAssertNil(try BackingStore(score: b).loadTiming())
+        XCTAssertEqual(try Data(contentsOf: file), before)
+    }
+
+    @MainActor func testNewReaderStartsMarkedPDFAtTheBeginning() async throws {
+        let book = Repertoire()
+        let score = try await markThroughSecondSeven(book)
+        book.showLibrary()
+        let fresh = Repertoire()
+        defer { fresh.showLibrary() }
+        fresh.open(score)
+        let session = try configureReader(fresh)
+        XCTAssertTrue(session.scoreOnly)
+        XCTAssertEqual(session.seconds, 0)
+        XCTAssertEqual(fresh.layout(for: pageSize).index, 0)
+    }
+
+    @MainActor func testQuickSwitchKeepsStoppedSecondsWithinTheSameVisit() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let other = try await numberedPDF([1])
+        let score = try await markThroughSecondSeven(book)
+        book.backing?.seek(82.5)
+        book.open(other)
+        book.open(score)
+        let session = try configureReader(book)
+        XCTAssertEqual(session.page, 8)
+        XCTAssertEqual(session.seconds, 82.5)
+        XCTAssertFalse(session.playing)
+    }
+
+    @MainActor func testStoppedTimeReturnsOnALineWithoutItsOwnMark() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await numberedPDF([1, 2, 3, 4, 5, 6, 7, 3, 7, 8])
+        book.open(score)
+        let first = try XCTUnwrap(book.backing)
+        try first.useScoreClock()
+        let entries = [0, 2, 4, 6, 8], retained = [0, 0, 0, 0, 0]
+        first.configure(entries: entries, retained: retained, responsive: true)
+        for _ in 1...4 {
+            first.seek(first.seconds + 20)
+            first.recordNextTurn(pageCount: entries.count, wide: false)
+        }
+        first.finishRecording()
+        XCTAssertEqual(first.active?.rowTiming?.times, [2: 20, 4: 40, 6: 60, 8: 80])
+        first.seek(50)
+        book.showLibrary()
+        book.open(score)
+        let session = try XCTUnwrap(book.backing)
+        session.configure(entries: entries, retained: retained, responsive: true)
+        XCTAssertEqual(session.page, 2)
+        XCTAssertEqual(session.seconds, 50)
+    }
+
+    @MainActor func testLeavingWhilePlayingReturnsStoppedAtThatTime() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await markThroughSecondSeven(book)
+        let playing = try XCTUnwrap(book.backing)
+        playing.seek(45)
+        playing.togglePlay()
+        XCTAssertTrue(playing.playing)
+        book.showLibrary()
+        book.open(score)
+        let session = try configureReader(book)
+        XCTAssertEqual(session.page, 4)
+        XCTAssertEqual(session.seconds, 45)
+        XCTAssertFalse(session.playing)
+    }
+
+    @MainActor func testTurningBackToAMarkedPageDoesNotMoveTheStoppedTime() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await markThroughSecondSeven(book)
+        book.turn(-1, size: pageSize)
+        XCTAssertEqual(book.layout(for: pageSize).index, 7)
+        XCTAssertEqual(book.backing?.seconds, 80)
+        book.showLibrary()
+        book.open(score)
+        let session = try configureReader(book)
+        XCTAssertEqual(book.layout(for: pageSize).index, 7)
+        XCTAssertEqual(session.seconds, 80)
+    }
+
+    @MainActor func testUnmarkedVisitSurvivesRepackingWithTheStoppedTime() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await markThroughSecondSeven(book)
+        book.turn(1, size: pageSize)
+        book.display.options.rowLimit = 4
+        _ = try configureReader(book)
+        book.showLibrary()
+        book.open(score)
+        let session = try configureReader(book)
+        XCTAssertEqual(book.layout(for: pageSize).index, 9)
+        XCTAssertEqual(session.seconds, 80)
+        XCTAssertNil(session.active?.rowTiming?.times[9])
+        session.seek(60)
+        XCTAssertEqual(book.layout(for: pageSize).index, 6)
+    }
+
+    @MainActor func testSwappingIdenticalPagesInvalidatesTheMarkedVisit() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        var score = try await markThroughSecondSeven(book)
+        book.showLibrary()
+        score.rowSlices?.swapAt(6, 8)
+        try await ScoreLibrary.shared.save(score)
+        book.open(score)
+        XCTAssertNil(book.backing?.active)
+        XCTAssertEqual(book.layout(for: pageSize).index, 0)
+        XCTAssertEqual(book.backing?.seconds, 0)
+    }
+
+    @MainActor func testInvalidFirstLayoutDiscardsPendingVisit() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await markThroughSecondSeven(book)
+        book.showLibrary()
+        book.open(score)
+        let session = try XCTUnwrap(book.backing)
+        session.configure(entries: [0, 10], retained: [0, 0], responsive: true)
+        XCTAssertEqual(session.message, BackingError.invalidLayout.localizedDescription)
+        _ = try configureReader(book)
+        XCTAssertEqual(session.seconds, 0)
+        XCTAssertEqual(session.page, 0)
+    }
+
+    @MainActor func testReplacementTakeDoesNotInheritTheOldVisit() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await markThroughSecondSeven(book)
+        book.showLibrary()
+        let other = BackingSession(score: score)
+        other.restoreScoreTiming()
+        var track = try XCTUnwrap(other.active)
+        try track.rowTiming?.mark(visit: 8, at: 81)
+        try other.saveEdits(track)
+        other.disconnect()
+        book.open(score)
+        let session = try configureReader(book)
+        XCTAssertEqual(session.active?.rowTiming?.times[8], 81)
+        XCTAssertEqual(session.page, 0)
+        XCTAssertEqual(session.seconds, 0)
+    }
+
+    @MainActor func testReplacingPDFUnderSameIDInvalidatesTheVisit() async throws {
+        let book = Repertoire()
+        defer { book.showLibrary() }
+        let score = try await markThroughSecondSeven(book)
+        var replacement = try Data(contentsOf: score.url)
+        replacement.append(0x0a)
+        try replacement.write(to: score.url, options: .atomic)
+        book.showLibrary()
+        book.open(score)
+        let session = try configureReader(book)
+        XCTAssertEqual(session.page, 0)
+        XCTAssertEqual(session.seconds, 0)
+    }
+
     @MainActor func testManualTurnsIncludePreviousLastLineWithoutMovingTheEntryPoint() async throws {
         let score = try await arrangedScore(.horizon)
         let book = Repertoire()

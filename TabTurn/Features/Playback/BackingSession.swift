@@ -39,6 +39,7 @@ final class BackingSession {
     }
     private(set) var active: BackingTrack? {
         didSet {
+            pendingPDFVisit = nil
             lastMark = active?.lastTime ?? 0
             activeMatchesScore = active?.matches(score) ?? false
             clock = fileClock.flatMap { file in active.flatMap { Self.clock(of: $0, in: file) } }
@@ -91,6 +92,7 @@ final class BackingSession {
     // Manual browsing lasts until the clock advances to a different screen or the
     // performer seeks. Keep the visit across multiple compact/expanded layouts.
     private var manualTurn: (visit: Int, clockPage: Int)?
+    @ObservationIgnored private var pendingPDFVisit: PDFVisit?
     private var pendingSeek: UUID?
     private var entries: [Int] = []
     private var retained: [Int] = []
@@ -445,6 +447,31 @@ final class BackingSession {
         return visit
     }
 
+    struct PDFVisit {
+        let revision: UUID
+        let index: Int
+        let seconds: Double
+        /// The performer had turned to another screen than the clock's.
+        let held: Bool
+    }
+
+    private var markedPDFRows: RowTiming? {
+        guard !isTab, scoreOnly, active?.id == score.id, activeMatchesScore, !usesLegacyTiming, hasScoreTiming else { return nil }
+        return active?.rowTiming
+    }
+
+    var markedPDFVisit: PDFVisit? {
+        if let pendingPDFVisit { return pendingPDFVisit }
+        guard responsive, markedPDFRows != nil, let revision = scoreTiming?.revision else { return nil }
+        let held = manualTurn != nil || page != clockPage(at: seconds, early: true)
+        return PDFVisit(revision: revision, index: visibleVisit, seconds: seconds, held: held)
+    }
+
+    func returnToPDFVisit(_ visit: PDFVisit) {
+        guard scoreTiming?.revision == visit.revision, markedPDFRows?.order.indices.contains(visit.index) == true else { return }
+        pendingPDFVisit = visit
+    }
+
     private func updateHighlight() {
         var visit: Int?
         if activeMatchesScore, !usesLegacyTiming, responsive, !isTab || clock != nil {
@@ -503,6 +530,8 @@ final class BackingSession {
 
     /// Reader supplies the first NEW occurrence and number of retained rows on each screen.
     func configure(entries next: [Int], retained carry: [Int], responsive: Bool) {
+        let returning = pendingPDFVisit
+        pendingPDFVisit = nil
         guard !usesLegacyTiming else { return }
         let count = score.arrangement?.lines.count ?? (score.rowSlices ?? score.slices).count
         guard responsive, next.first == 0, next.count == carry.count,
@@ -517,6 +546,12 @@ final class BackingSession {
             return
         }
         guard !self.responsive || next != entries || carry != retained else { return }
+        // A new viewport can pack the same visit onto a different screen. The clock
+        // finds its own screen again; only a turn away from it has to be held.
+        if let returning, !playing, followingSaved, markedPDFRows != nil {
+            seconds = returning.seconds
+            if returning.held { manualTurn = (returning.index, clockPage(at: seconds, early: true)) }
+        }
         let visit: Int
         if measuringFirstLine { visit = 0 }
         else if let manualTurn { visit = manualTurn.visit }
@@ -1231,6 +1266,7 @@ final class BackingSession {
 
     func seek(_ requested: Double) {
         guard active != nil, requested.isFinite, requested < 1_000_000_000 else { return }
+        pendingPDFVisit = nil
         firstLineStart = nil
         let target = max(0, min(requested, duration > 0 ? duration : requested))
         seconds = target
