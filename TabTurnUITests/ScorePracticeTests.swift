@@ -48,6 +48,8 @@ final class ScorePracticeTests: XCTestCase {
         let region = ["ko": "ko_KR", "ja": "ja_JP", "en": "en_US", "es": "es_ES", "pt-BR": "pt_BR"][language]!
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region,
                                "-editorGuideSeen", "YES", "-scanNoticeSeen", "YES", "-importRowLimit", "1",
+                               // Whatever a test that stopped halfway left behind, the buttons start from their defaults.
+                               "-volumeTurnsEnabled", "NO", "-remoteBindings", "{}",
                                "-youTubePrivacyV1", "NO"] + (textSize.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = url.path
         app.launch()
@@ -117,6 +119,144 @@ final class ScorePracticeTests: XCTestCase {
         app.buttons["취소"].tap()
         openLoop()
         XCTAssertTrue(clear.exists)
+    }
+
+    /// Lists create their rows only after scrolling.
+    private func reveal(_ element: XCUIElement) {
+        for _ in 0..<12 where !element.exists || !element.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(element.isHittable, "\(element)")
+    }
+
+    /// The system may list one button of an alert twice.
+    private func answer(_ label: String) {
+        let button = app.alerts.buttons[label].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 4), label)
+        button.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 4))
+    }
+
+    func testRemoteResetIsTheLastRowAndAsksFirst() throws {
+        try openBlankScore("ko")
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars.buttons["reset"].exists)
+        let volume = app.switches["volumeEnabled"].firstMatch, reset = app.buttons["reset"]
+        reveal(volume)
+        volume.switches.firstMatch.tap()
+        reveal(reset)
+        XCTAssertTrue(reset.wait(for: \.isEnabled, toEqual: true, timeout: 4))
+        reset.tap()
+        answer("취소")
+        XCTAssertTrue(reset.isEnabled)
+        XCTAssertEqual(volume.value as? String, "1")
+        reset.tap()
+        answer("초기화")
+        XCTAssertTrue(reset.wait(for: \.isEnabled, toEqual: false, timeout: 4))
+        XCTAssertEqual(volume.value as? String, "0")
+    }
+
+    func testLeavingTheEditorAndMergingCanBothBeCancelled() throws {
+        try openBlankScore("ko")
+        let cancel = app.buttons["editorCancel"], count = app.staticTexts["editorCount"], alert = app.alerts.firstMatch
+        func openEditor() {
+            app.buttons["songs"].tap()
+            app.buttons["editScore"].tap()
+            XCTAssertTrue(cancel.waitForExistence(timeout: 6))
+        }
+        openEditor()
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Nothing had changed")
+        openEditor()
+        app.buttons["duplicateSlice"].tap()
+        let edited = count.label
+        app.buttons["joinSlice"].tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 4))
+        for neighbor in ["1번", "3번"] {
+            XCTAssertTrue(alert.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", neighbor)).firstMatch.exists, neighbor)
+        }
+        answer("취소")
+        XCTAssertEqual(count.label, edited)
+        cancel.tap()
+        XCTAssertTrue(alert.buttons["버리고 닫기"].firstMatch.waitForExistence(timeout: 4))
+        answer("계속 편집")
+        XCTAssertEqual(count.label, edited)
+        cancel.tap()
+        answer("버리고 닫기")
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        openEditor()
+        XCTAssertNotEqual(count.label, edited)
+    }
+
+    func testClearingMarksNamesTheScoreAndCountAndWaitsForSave() throws {
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        for page in 2...3 {
+            XCTAssertTrue(app.buttons["forwardTen"].waitForExistence(timeout: 5))
+            app.buttons["forwardTen"].tap()
+            app.buttons["recordTurns"].tap()
+            let turned = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(page) / ")).firstMatch
+            XCTAssertTrue(turned.waitForExistence(timeout: 5))
+        }
+        app.buttons["finishRecording"].tap()
+        let options = app.buttons["backingOptions"], clear = app.buttons["resetTiming"], alert = app.alerts.firstMatch
+        func ask() {
+            XCTAssertTrue(options.waitForExistence(timeout: 5))
+            options.tap()
+            XCTAssertTrue(app.buttons["saveTiming"].waitForExistence(timeout: 5))
+            reveal(clear)
+            clear.tap()
+            let question = NSPredicate(format: "label CONTAINS '100% · ' AND label CONTAINS '기록 2개'")
+            XCTAssertTrue(alert.staticTexts.matching(question).firstMatch.waitForExistence(timeout: 4), app.debugDescription)
+        }
+        ask()
+        answer("취소")
+        XCTAssertTrue(clear.exists)
+        clear.tap()
+        answer("지우기")
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 4))
+        app.navigationBars.buttons["취소"].tap()
+        // Nothing was saved, so both marks are still counted.
+        ask()
+    }
+
+    func testWithdrawingYouTubeConsentAsksAndSaysThatItIsDone() throws {
+        try openBlankScore("ko")
+        // A launch argument would win over the choice made in the app.
+        app.terminate()
+        let consent = try XCTUnwrap(app.launchArguments.firstIndex(of: "-youTubePrivacyV1"))
+        app.launchArguments.removeSubrange(consent...consent + 1)
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = nil
+        app.launch()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 14))
+        row.tap()
+        XCTAssertTrue(app.buttons["backing"].waitForExistence(timeout: 14))
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["videoSearch"].waitForExistence(timeout: 5))
+        app.buttons["videoSearch"].tap()
+        XCTAssertTrue(app.buttons["allowYouTube"].waitForExistence(timeout: 5))
+        app.buttons["allowYouTube"].tap()
+        XCTAssertTrue(app.buttons["closeVideoSearch"].waitForExistence(timeout: 5))
+        app.buttons["closeVideoSearch"].tap()
+        app.buttons["닫기"].tap()
+        XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 5))
+        app.buttons["settings"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        reveal(app.buttons["rightsNotice"])
+        app.buttons["rightsNotice"].tap()
+        XCTAssertTrue(app.navigationBars["저작권 및 개인정보"].waitForExistence(timeout: 5))
+        let withdraw = app.buttons["revokeYouTube"]
+        reveal(withdraw)
+        withdraw.tap()
+        answer("취소")
+        XCTAssertTrue(withdraw.exists)
+        withdraw.tap()
+        answer("동의 철회")
+        XCTAssertTrue(app.staticTexts["youTubeWithdrawn"].waitForExistence(timeout: 4))
+        XCTAssertFalse(withdraw.exists)
+        XCTAssertFalse(app.webViews.firstMatch.exists)
     }
 
     func testEachMarkingUnitGrowsWithTheText() throws {

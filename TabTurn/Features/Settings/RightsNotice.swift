@@ -10,6 +10,8 @@ enum YouTubeConsent {
 struct RightsNotice: View {
     @AppStorage(YouTubeConsent.key) private var accepted = false
     @Environment(\.dismiss) private var dismiss
+    @State private var confirmingWithdrawal = false
+    @State private var withdrawn = false
     var onAccept: (() -> Void)?
 
     var body: some View {
@@ -38,11 +40,16 @@ struct RightsNotice: View {
                         .accessibilityIdentifier("fullPrivacy")
                 }
             }
-            if accepted && onAccept == nil {
+            if (accepted || withdrawn) && onAccept == nil {
                 Section {
-                    Button(localized("Withdraw YouTube consent"), role: .destructive) {
-                        accepted = false
-                    }.accessibilityIdentifier("revokeYouTube")
+                    if accepted {
+                        Button(localized("Withdraw YouTube consent"), role: .destructive) {
+                            confirmingWithdrawal = true
+                        }.accessibilityIdentifier("revokeYouTube")
+                    } else {
+                        Text(localized("You withdrew your YouTube consent."))
+                            .accessibilityIdentifier("youTubeWithdrawn")
+                    }
                 } footer: {
                     Text(localized("This closes the video and asks again next time. Remove videos from the backing track list. To clear page turns too, edit timing on the score."))
                 }
@@ -51,6 +58,16 @@ struct RightsNotice: View {
         .navigationTitle(onAccept == nil ? localized("Copyright & Privacy") : localized("Using YouTube"))
         .navigationBarTitleDisplayMode(.inline)
         .persistentSheetActions()
+        .alert(localized("Withdraw YouTube consent?"), isPresented: $confirmingWithdrawal) {
+            Button(localized("Withdraw"), role: .destructive) {
+                accepted = false
+                withdrawn = true
+            }
+            Button(localized("Cancel"), role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: {
+            Text(localized("The open video closes. Page turns saved with your scores are kept."))
+        }
         .safeAreaInset(edge: .bottom) {
             if let onAccept {
                 VStack(spacing: 8) {

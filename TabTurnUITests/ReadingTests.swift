@@ -1632,6 +1632,20 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 3))
     }
 
+    /// The last row of the settings. It can't be tapped while every button has its default.
+    private func resetButtons() {
+        let reset = app.buttons["reset"]
+        for _ in 0..<8 where !reset.exists || !reset.isHittable { app.swipeUp() }
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        guard reset.isEnabled else { return }
+        reset.tap()
+        // The system may list one button of an alert twice.
+        let confirm = app.alerts.buttons["초기화"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 4))
+        confirm.tap()
+        XCTAssertTrue(reset.wait(for: \.isEnabled, toEqual: false, timeout: 4))
+    }
+
     func testPlaybackShortcutWithoutABackingNeverStartsAPrintedTempo() {
         openReader()
         let settings = app.buttons["settings"]
@@ -1645,7 +1659,7 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["22–37마디"].exists)
         XCTAssertFalse(app.buttons["autoTurn"].exists)
         settings.tap()
-        app.buttons["reset"].tap()
+        resetButtons()
         app.buttons["done"].tap()
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["38–45 → 22–29마디"].waitForExistence(timeout: 3))
@@ -1716,10 +1730,10 @@ final class ReadingTests: XCTestCase {
         let settings = app.buttons["settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 2))
         settings.tap()
-        app.buttons["reset"].tap()
+        resetButtons()
         defer {
-            if !app.buttons["reset"].exists { settings.tap() }
-            app.buttons["reset"].tap()
+            if !app.buttons["done"].exists { settings.tap() }
+            resetButtons()
             app.buttons["done"].tap()
         }
         let louder = app.buttons["binding.volumeUp"]
@@ -1753,7 +1767,7 @@ final class ReadingTests: XCTestCase {
         XCTAssertEqual(louder.value as? String, "이전 쪽")
         XCTAssertEqual(quieter.value as? String, "다음 쪽")
         capture("remapped")
-        app.buttons["reset"].tap()
+        resetButtons()
         app.buttons["done"].tap()
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["22–37마디"].waitForExistence(timeout: 2))

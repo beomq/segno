@@ -69,6 +69,14 @@ struct ScoreEditor: View {
         } message: {
             Text(localized("%1$@ Your edits are still here.", saveError ?? ""))
         }
+        .alert(localized("Discard changes?"), isPresented: $confirmingDiscard) {
+            Button(localized("Discard and close"), role: .destructive) { dismiss() }
+                .accessibilityIdentifier("editorDiscard")
+            Button(localized("Keep editing"), role: .cancel) {}
+                .keyboardShortcut(.defaultAction)
+        } message: {
+            Text(localized("Unsaved changes to the title, sections and playing order will be lost."))
+        }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -77,14 +85,6 @@ struct ScoreEditor: View {
                 .keyboardShortcut(.cancelAction)
                 .disabled(saving)
                 .accessibilityIdentifier("editorCancel")
-                .confirmationDialog(localized("Discard changes?"), isPresented: $confirmingDiscard,
-                                    titleVisibility: .visible) {
-                    Button(localized("Discard and close"), role: .destructive) { dismiss() }
-                        .accessibilityIdentifier("editorDiscard")
-                    Button(localized("Keep editing"), role: .cancel) {}
-                } message: {
-                    Text(localized("Unsaved changes to the title, sections and playing order will be lost."))
-                }
         }
         ToolbarItem(placement: .principal) {
             VStack(spacing: 0) {
@@ -352,13 +352,14 @@ struct ScoreEditor: View {
                     choosingNeighbor = true
                 } else if let partner = draft.joinPartner { join(partner) }
             }
-            .confirmationDialog(localized("Which section should be merged?"), isPresented: $choosingNeighbor, titleVisibility: .visible) {
+            .alert(localized("Which section should be merged?"), isPresented: $choosingNeighbor) {
                 if let index = draft.selectedIndex {
                     ForEach([index - 1, index + 1].filter { draft.slices.indices.contains($0) }, id: \.self) { neighbor in
                         Button(localized("%1$@ · %2$@", neighbor + 1, draft.slices[neighbor].sourceLabel)) { join(neighbor) }
                     }
                 }
                 Button(localized("Cancel"), role: .cancel) {}
+                    .keyboardShortcut(.defaultAction)
             }
             .disabled(draft.joinPartner == nil || source == nil)
             .accessibilityIdentifier("joinSlice")

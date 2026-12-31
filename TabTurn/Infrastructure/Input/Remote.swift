@@ -105,6 +105,9 @@ final class RemoteBindings {
     /// loading, pauses, buffering and the time before the first recording tap.
     func acceptsVolume(videoOpen: Bool) -> Bool { !videoOpen && usesVolume }
 
+    /// Picking a default by hand is no change. There is nothing to reset then.
+    var isChanged: Bool { volumeEnabled || RemoteButton.allCases.contains { self[$0] != $0.standard } }
+
     func reset() {
         volumeEnabled = false
         custom.removeAll()

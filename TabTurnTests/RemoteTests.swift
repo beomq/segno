@@ -65,6 +65,28 @@ final class RemoteTests: XCTestCase {
         XCTAssertFalse(RemoteBindings(defaults: defaults).usesVolume)
     }
 
+    @MainActor func testResetIsOfferedOnlyWhileAButtonDiffersFromItsDefault() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let bindings = RemoteBindings(defaults: defaults)
+        XCTAssertFalse(bindings.isChanged)
+        bindings[.right] = .previous
+        XCTAssertTrue(bindings.isChanged)
+        bindings[.right] = .next
+        XCTAssertFalse(bindings.isChanged, "The default was picked by hand")
+        bindings.volumeEnabled = true
+        XCTAssertTrue(bindings.isChanged)
+        bindings.volumeEnabled = false
+        bindings[.volumeUp] = .next
+        XCTAssertTrue(bindings.isChanged)
+        bindings.reset()
+        XCTAssertFalse(bindings.isChanged)
+        let restored = RemoteBindings(defaults: defaults)
+        XCTAssertFalse(restored.volumeEnabled)
+        for button in RemoteButton.allCases { XCTAssertEqual(restored[button], button.standard, "\(button)") }
+    }
+
     @MainActor func testVideoSuppressesVolumeWithoutChangingSavedButtonsOrKeyboard() throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
