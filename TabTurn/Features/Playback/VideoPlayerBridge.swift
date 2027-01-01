@@ -126,8 +126,8 @@ final class VideoPlayerBridge {
         revision += 1
         let sent = revision
         web.evaluateJavaScript("revision=\(sent);player." + command + ";scheduleSample();void 0") { [weak self] _, error in
-            guard let self, self.revision == sent, let error else { return }
-            self.fail(localized("Couldn’t control the video. %1$@", error.localizedDescription))
+            guard let self, self.revision == sent, error != nil else { return }
+            self.fail(localized("Couldn’t control the video. Reconnect or choose another video."))
         }
     }
 

@@ -1421,7 +1421,7 @@ final class ReadingTests: XCTestCase {
         app.buttons["libraryBack"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "수평선 · back number,")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(row.label.contains("MR"))
+        XCTAssertTrue(row.label.contains("음원"))
         row.tap()
         XCTAssertFalse(app.buttons["playBacking"].exists)
         app.buttons["backing"].tap()
