@@ -21,6 +21,14 @@ struct BackingStore {
         try JSONEncoder().encode(tracks).write(to: index, options: .atomic)
     }
 
+    /// Another window may have changed the list since this one read it. Change what is there now.
+    @MainActor func update(_ change: (inout [BackingTrack]) throws -> Void) throws -> [BackingTrack] {
+        var tracks = try load()
+        try change(&tracks)
+        try save(tracks)
+        return tracks
+    }
+
     func importAudio(_ url: URL, method: RecordingMethod = .screen) async throws -> BackingTrack {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }

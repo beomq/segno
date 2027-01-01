@@ -207,18 +207,22 @@ final class BackingSession {
     }
 
     private func rewriteBars(_ change: (inout [Int: Double]) -> Void) {
-        guard let index = tracks.firstIndex(where: { $0.id == active?.id }) else { return }
-        var updated = tracks, bars = updated[index].bars ?? [:]
-        change(&bars)
-        updated[index].bars = bars.isEmpty ? nil : bars
-        updated[index].barOrder = bars.isEmpty ? nil : fileClock?.order
+        guard let id = active?.id, tracks.contains(where: { $0.id == id }) else { return }
+        var changed: BackingTrack?
         do {
             try checkStore()
-            try store.save(updated)
+            tracks = try store.update { tracks in
+                guard let index = tracks.firstIndex(where: { $0.id == id }) else { throw BackingError.missing }
+                var bars = tracks[index].bars ?? [:]
+                change(&bars)
+                tracks[index].bars = bars.isEmpty ? nil : bars
+                tracks[index].barOrder = bars.isEmpty ? nil : fileClock?.order
+                changed = tracks[index]
+            }
         } catch { message = error.localizedDescription; return }
-        tracks = updated
+        guard let changed else { return }
         clearLoop() // Its ends were taken from the times before.
-        active = timed(updated[index])
+        active = timed(changed)
         followingSaved = clock != nil
         follow(seconds, force: true)
     }
@@ -675,11 +679,10 @@ final class BackingSession {
     // The media list contains reference files and untouched pre-migration takes.
     func save(_ track: BackingTrack) throws {
         try checkStore()
-        var updated = tracks
-        if let i = updated.firstIndex(where: { $0.id == track.id }) { updated[i] = track }
-        else { updated.append(track) }
-        try store.save(updated)
-        tracks = updated
+        tracks = try store.update { tracks in
+            if let i = tracks.firstIndex(where: { $0.id == track.id }) { tracks[i] = track }
+            else { tracks.append(track) }
+        }
         if active?.id == track.id {
             active = track
             if !recording { follow(seconds, force: true) }
@@ -692,18 +695,16 @@ final class BackingSession {
         guard !name.isEmpty else { throw BackingError.invalidName }
         // The picker may be showing an older snapshot. Updating the title must not rewind
         // a held page, start a player or write the old timing over the current one.
-        guard let i = tracks.firstIndex(where: { $0.id == track.id }) else { throw BackingError.missing }
-        var updated = tracks
-        updated[i].name = name
-        try store.save(updated)
-        tracks = updated
+        tracks = try store.update { tracks in
+            guard let i = tracks.firstIndex(where: { $0.id == track.id }) else { throw BackingError.missing }
+            tracks[i].name = name
+        }
         if active?.id == track.id { active?.name = name }
     }
 
     func remove(_ track: BackingTrack) throws {
         try checkStore()
-        let remaining = tracks.filter { $0.id != track.id }
-        try store.save(remaining)
+        let remaining = try store.update { $0.removeAll { $0.id == track.id } }
         if active?.id == track.id {
             // A tab goes on alone where one is, as when the recording is switched off.
             let practice = practice
@@ -801,13 +802,12 @@ final class BackingSession {
         rates = ScoreTiming.localRates
         if !rates.contains(rate) { rate = 1 }
         recording = false
-        if duration > 0, let i = tracks.firstIndex(where: { $0.id == active?.id }),
-           tracks[i].mediaDuration != duration {
-            var refs = tracks
-            refs[i].mediaDuration = duration
+        if duration > 0, let track = tracks.first(where: { $0.id == active?.id }), track.mediaDuration != duration {
             do {
-                try store.save(refs)
-                tracks = refs
+                tracks = try store.update { tracks in
+                    guard let i = tracks.firstIndex(where: { $0.id == track.id }) else { return }
+                    tracks[i].mediaDuration = duration
+                }
                 active?.mediaDuration = duration
             } catch { message = error.localizedDescription }
         }
