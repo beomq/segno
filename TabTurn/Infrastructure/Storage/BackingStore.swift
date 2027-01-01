@@ -85,13 +85,10 @@ extension BackingStore {
         try Self.timingLock.withLock {
             let previous = try readTiming()
             guard previous?.revision == revision else { throw ScoreTimingError.changed }
+            // The app may end between the two. An order without its marks is completed by the next sync,
+            // but marks without their order would count as received and never match the score again.
+            try publish()
             try data.write(to: timingURL, options: .atomic)
-            do { try publish() }
-            catch {
-                if let previous { try JSONEncoder().encode(previous).write(to: timingURL, options: .atomic) }
-                else { try FileManager.default.removeItem(at: timingURL) }
-                throw error
-            }
         }
     }
 }
