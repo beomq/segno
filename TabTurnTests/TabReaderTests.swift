@@ -412,7 +412,7 @@ final class TabReaderTests: XCTestCase {
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         let before = try await imported(TestTabs.bass51, as: "before.gp5")
         let names = ["\(UUID()).gp", "\(UUID()).gp5", "\(UUID()).gp"], files = names.map { inbox.appending(path: $0) }
-        try TestTabs.song.write(to: files[0]); try TestTabs.bass50.write(to: files[1]); try Data("PK broken".utf8).write(to: files[2])
+        try TestTabs.song.write(to: files[0])
         let book = Repertoire()
         func settle(_ said: String, _ done: () -> Bool) async throws {
             let end = ContinuousClock.now + .seconds(20)
@@ -430,6 +430,7 @@ final class TabReaderTests: XCTestCase {
         playing.togglePlay()
         XCTAssertTrue(playing.playing)
 
+        try TestTabs.bass50.write(to: files[1]); try Data("PK broken".utf8).write(to: files[2])
         book.receive(files[1])
         book.receive(files[2])
         try await settle("while playing") { book.selection != nil && book.selection?.id != first.id }
@@ -443,6 +444,42 @@ final class TabReaderTests: XCTestCase {
         XCTAssertFalse(Repertoire.isHandedOver(URL.temporaryDirectory.appending(path: "Inbox/song.gp")), "A folder of that name elsewhere belongs to the player")
         book.showLibrary()
         for score in [first, second] { try await ScoreLibrary.shared.remove(score) }
+    }
+
+    /// The app ended while two files from other apps were still waiting.
+    @MainActor func testFilesLeftWaitingByTheLastLaunchGetOneMoreTry() async throws {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let good = inbox.appending(path: "\(UUID()).gp5"), broken = inbox.appending(path: "\(UUID()).gp")
+        try TestTabs.bass51.write(to: good)
+        try Data("PK broken".utf8).write(to: broken)
+        let again = URL.temporaryDirectory.appending(path: "SecondTry", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: again, withIntermediateDirectories: true)
+        let fatal = again.appending(path: "\(UUID()).gp")
+        try TestTabs.song.write(to: fatal)
+        addTeardownBlock { for file in [good, broken, fatal] { try? FileManager.default.removeItem(at: file) } }
+        let book = Repertoire()
+        await book.loadScores()
+        XCTAssertNotNil(book.error, "A file that ended the app twice is told and given up")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fatal.path))
+        book.error = nil
+        let before = Set(book.scores.map(\.id))
+        func settle(_ said: String, _ done: () -> Bool) async {
+            let end = ContinuousClock.now + .seconds(20)
+            while !done() { guard ContinuousClock.now < end else { return XCTFail(said) }; book.takeNextFile(); await Task.yield() }
+        }
+        book.takeNextFile()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: good.path), "A file that ends the app is not taken again at every launch")
+        await settle("The waiting file is lost") { book.selection != nil }
+        await settle("Nobody is told about the damaged one") { book.error != nil }
+        XCTAssertEqual(book.scores.filter { !before.contains($0.id) }.map(\.id), [book.selection?.id])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: broken.path))
+        let next = Repertoire()
+        await next.loadScores()
+        XCTAssertFalse(next.canTakeFile)
+        let arrived = try XCTUnwrap(book.selection)
+        book.showLibrary()
+        try await ScoreLibrary.shared.remove(arrived)
     }
 
     /// Two at once, and the same one twice: each becomes a score, as when they are picked one after the other.
