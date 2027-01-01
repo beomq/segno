@@ -1270,4 +1270,29 @@ final class LibraryTests: XCTestCase {
         }
         XCTAssertEqual(try Data(contentsOf: metadataURL), corrupt)
     }
+
+    func testACoverLeavesTheMoreMenuItsOwnCorner() {
+        let tile = CGRect(x: 0, y: 0, width: 173, height: 225)
+        // The menu is 44 points square and sticks out 8 points on the right.
+        let menu = CGRect(x: 137, y: 181, width: 44, height: 44)
+        let open = CoverOpenArea(corner: CGSize(width: 44, height: 52)).path(in: tile)
+        for point in [CGPoint(x: 1, y: 1), CGPoint(x: 172, y: 172), CGPoint(x: 1, y: 224), CGPoint(x: 128, y: 200)] {
+            XCTAssertTrue(open.contains(point), "\(point)")
+        }
+        for point in [CGPoint(x: 130, y: 200), CGPoint(x: 172, y: 174), CGPoint(x: menu.minX, y: menu.minY), CGPoint(x: 172, y: 224)] {
+            XCTAssertFalse(open.contains(point), "\(point)")
+        }
+        XCTAssertTrue(CoverOpenArea(corner: .zero).path(in: tile).contains(CGPoint(x: 172, y: 224)), "Choosing uses the whole tile")
+    }
+
+    func testScoresWithTheSameTitleAreToldApart() {
+        let scores = [("Twin", 3), ("Other", 2), ("Twin", 1)].map { title, number in
+            SavedScore(id: UUID(uuidString: "00000000-0000-4000-8000-00000000000\(number)")!, title: title, slices: [ScoreSlice(page: 1)])
+        }
+        // The app can read the same scores in another order. Each one keeps its number.
+        for order in [scores, scores.reversed()] {
+            XCTAssertEqual(scores.map { MyScores.name(of: $0, among: order) }, ["Twin (2/2)", "Other", "Twin (1/2)"])
+        }
+        XCTAssertEqual(MyScores.name(of: scores[0], among: [scores[0]]), "Twin")
+    }
 }

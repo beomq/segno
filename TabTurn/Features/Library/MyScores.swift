@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// A cover with its text, less the corner at the bottom right that belongs to the more menu.
+struct CoverOpenArea: Shape {
+    let corner: CGSize
+
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.addRect(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - corner.height))
+            path.addRect(CGRect(x: rect.minX, y: rect.maxY - corner.height, width: rect.width - corner.width, height: corner.height))
+        }
+    }
+}
+
 struct MyScores: View {
     let book: Repertoire
     @Binding var showingSettings: Bool
@@ -20,9 +32,9 @@ struct MyScores: View {
                     ContentUnavailableView {
                         Label(localized("Couldn’t load your scores"), systemImage: "exclamationmark.triangle")
                     } description: {
-                        Text(failure)
+                        Text(failure).font(.body).foregroundStyle(.primary)
                     } actions: {
-                        Button(localized("Try again")) { Task { await book.loadScores() } }
+                        wayOut(localized("Try again")) { Task { await book.loadScores() } }
                     }
                 } else if book.scores.isEmpty && book.loading {
                     Color(uiColor: .systemBackground)
@@ -33,10 +45,12 @@ struct MyScores: View {
                     }.padding(.horizontal, 20)
                 } else {
                     let results = book.shelf.matches(book.scores)
+                    // The heading, the button and the question all speak of the same scores.
+                    let chosen = results.filter { selection.contains($0.id) }
                     VStack(spacing: 0) {
                         // Keep the text field outside the scrolling content. Typing must not
                         // replace the first responder while the filtered scores change.
-                        libraryHeader.padding(.horizontal, 20).padding(.bottom, 10)
+                        libraryHeader(chosen: chosen.count).padding(.horizontal, 20).padding(.bottom, 10)
                         if !selecting && !searching {
                             SyncAttentionLink(book: book)
                         }
@@ -46,12 +60,13 @@ struct MyScores: View {
                     .safeAreaInset(edge: .bottom) {
                         if selecting {
                             Button(role: .destructive) {
-                                book.pendingRemoval = results.filter { selection.contains($0.id) }
+                                book.pendingRemoval = chosen
                             } label: {
-                                Label(localized("Delete selected scores"), systemImage: "trash")
+                                Label(chosen.isEmpty ? localized("Delete selected scores") : localized("Delete %1$@", chosen.count),
+                                      systemImage: "trash")
                                     .frame(maxWidth: .infinity, minHeight: 44)
                             }
-                            .disabled(selection.isEmpty)
+                            .disabled(chosen.isEmpty)
                             .accessibilityIdentifier("deleteSelected")
                             .padding(.horizontal).background(.bar)
                         }
@@ -60,6 +75,8 @@ struct MyScores: View {
                         selection.formIntersection(ids)
                         if selection.isEmpty { selecting = false }
                     }
+                    // Another filter takes scores off the list. They must not stay chosen out of sight.
+                    .onChange(of: results.map(\.id)) { _, ids in selection.formIntersection(ids) }
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -143,61 +160,72 @@ struct MyScores: View {
             SegnoMark(size: 82)
             Text(localized("Add your first score")).font(.title2.bold())
             Text(localized("Choose a score in Files.\nSegno leaves your original PDF untouched."))
-                .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .multilineTextAlignment(.center)
             importButton.buttonStyle(.borderedProminent).tint(Color.segnoFill).controlSize(.large)
                 .padding(.top, 6)
             Text(localized("Only import scores you have the right to use.\nThe developer doesn’t receive your scores or audio."))
-                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            NavigationLink(localized("Copyright & Privacy")) { RightsNotice() }
+                .font(.footnote).multilineTextAlignment(.center)
+            NavigationLink { RightsNotice() } label: {
+                Text(localized("Copyright & Privacy")).frame(minHeight: 44).contentShape(Rectangle())
+            }
                 .font(.subheadline).accessibilityIdentifier("welcomeRights")
         }
         .padding(.vertical, 12)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var libraryHeader: some View {
+    private func libraryHeader(chosen: Int) -> some View {
         @Bindable var shelf = book.shelf
         return VStack(spacing: 8) {
             if !searching {
-                HStack(spacing: 0) {
-                    Text(selecting ? localized("Selected · %1$@", selection.count) : localized("My scores")).font(.title.bold())
+                HStack(spacing: 8) {
+                    Text(selecting ? localized("Selected · %1$@", chosen) : localized("My scores")).font(.title.bold())
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     if !side {
                         if !selecting { layoutTool }
-                        Button(selecting ? localized("Cancel") : localized("Select"), action: toggleSelecting)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .accessibilityIdentifier("selectScores")
+                        Button(action: toggleSelecting) {
+                            Text(selecting ? localized("Cancel") : localized("Select"))
+                                .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("selectScores")
                     }
                 }
                 .frame(minHeight: 44)
             }
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField(localized("Title or artist"), text: $shelf.search)
-                    .focused($searching).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    .submitLabel(.search)
-                    .accessibilityIdentifier("scoreSearch")
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                // The hint is as dark as typed text, so only its weight tells the two apart.
+                // Inside a prompt the style .primary means the pale prompt color. Color.primary is the text color.
+                TextField(text: $shelf.search, prompt: Text(localized("Title or artist")).font(.body).foregroundStyle(Color.primary)) {
+                    Text(localized("Search scores"))
+                }
+                .font(.body.weight(.semibold))
+                .accessibilityLabel(localized("Search scores"))
+                .focused($searching).autocorrectionDisabled().textInputAutocapitalization(.never)
+                .submitLabel(.search)
+                .accessibilityIdentifier("scoreSearch")
                 if searching || !shelf.search.isEmpty {
                     Button {
                         shelf.search = ""
                         searching = false
                     } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                            .frame(width: 44, height: 44)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.accentColor)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .accessibilityLabel(localized("Clear search")).accessibilityIdentifier("clearSearch")
                 }
             }
             .padding(.leading, 12).frame(minHeight: 44)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 13))
+            // The field itself is only as high as its text.
+            .contentShape(Rectangle()).onTapGesture { searching = true }
             .disabled(selecting)
-            HStack(spacing: 0) {
+            HStack(spacing: 8) {
                 filterButton(.all, id: "allScores")
                 filterButton(.favorites, id: "favoritesOnly")
                 filterButton(.recent, id: "recentScores")
             }
-            .disabled(selecting)
         }
     }
 
@@ -207,15 +235,26 @@ struct MyScores: View {
             searching = false
             book.shelf.filter = filter
         } label: {
-            Text(filter.title).font(.subheadline.weight(active ? .bold : .medium))
-                .foregroundStyle(active ? Color.accentColor : .secondary)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(active ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 13))
-                .contentShape(Rectangle())
+            HStack(spacing: 4) {
+                // It keeps its place when hidden, so that no name moves when another filter is chosen.
+                Image(systemName: "checkmark").font(.caption2.bold())
+                    .opacity(active ? 1 : 0).accessibilityHidden(true)
+                Text(filter.title).font(.subheadline.weight(active ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(active ? Color.white : .primary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(active ? Color.segnoFill : .clear, in: RoundedRectangle(cornerRadius: 13))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
         .accessibilityIdentifier(id)
+    }
+
+    /// The one thing to do when no score is shown, as large as the button of an empty library.
+    private func wayOut(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(.borderedProminent).tint(Color.segnoFill).controlSize(.large)
     }
 
     private var emptyResults: some View {
@@ -228,7 +267,7 @@ struct MyScores: View {
                 Label(localized("No recently opened scores"), systemImage: "clock")
             }
         } actions: {
-            Button(localized("Show all scores")) {
+            wayOut(localized("Show all scores")) {
                 searching = false
                 book.shelf.filter = .all
                 book.shelf.search = ""
@@ -268,6 +307,14 @@ struct MyScores: View {
         return [book.backingLabels[score.id], info].compactMap { $0 }.joined(separator: " · ")
     }
 
+    /// Scores can share a title. Those are numbered, so that a menu can be told from the next one.
+    /// The numbers follow the IDs. The order of the list can differ the next time the app starts.
+    static func name(of score: SavedScore, among scores: [SavedScore]) -> String {
+        let twins = scores.filter { $0.title == score.title }.sorted { $0.id.uuidString < $1.id.uuidString }
+        guard twins.count > 1, let index = twins.firstIndex(where: { $0.id == score.id }) else { return score.title }
+        return "\(score.title) (\(index + 1)/\(twins.count))"
+    }
+
     /// The whole picture and its text open the score; the more menu sits beside the text, outside the button.
     private func tile(_ score: SavedScore) -> some View {
         let checked = selection.contains(score.id)
@@ -289,11 +336,12 @@ struct MyScores: View {
                         caption(score).font(.caption).lineLimit(2).multilineTextAlignment(.leading)
                     }
                     Spacer(minLength: 0)
-                    if !selecting { Color.clear.frame(width: 36, height: 44) }
+                    if !selecting { Color.clear.frame(width: 44, height: 44) }
                 }
                 .frame(minHeight: 44, alignment: .top)
             }
-            .contentShape(Rectangle())
+            // The menu reaches 36 points into the tile. 8 points around it do nothing.
+            .contentShape(CoverOpenArea(corner: selecting ? .zero : CGSize(width: 44, height: 52)))
         }
         .overlay(alignment: .bottomTrailing) {
             if !selecting { more(score).offset(x: 8) }
@@ -302,7 +350,7 @@ struct MyScores: View {
 
     private func row(_ score: SavedScore) -> some View {
         let checked = selection.contains(score.id)
-        return HStack(spacing: 0) {
+        return HStack(spacing: 8) {
             entry(score) {
                 HStack(spacing: 12) {
                     if selecting {
@@ -336,7 +384,7 @@ struct MyScores: View {
             if book.shelf.favorites.contains(score.id) {
                 Image(systemName: "star.fill").foregroundStyle(Color.segnoGold)
             }
-            Text(details(score)).foregroundStyle(.secondary)
+            Text(details(score)).foregroundStyle(.primary)
         }
     }
 
@@ -348,7 +396,7 @@ struct MyScores: View {
             } else { book.open(score) }
         } label: { label() }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(score.title), \(details(score))")
+        .accessibilityLabel("\(Self.name(of: score, among: book.scores)), \(details(score))")
         .accessibilityValue(book.shelf.favorites.contains(score.id) ? localized("Favorites") : "")
         .accessibilityAddTraits(checked ? .isSelected : [])
         .accessibilityIdentifier("open.\(score.id.uuidString)")
@@ -362,12 +410,22 @@ struct MyScores: View {
             Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(localized("More score options"))
+        .accessibilityLabel("\(Self.name(of: score, among: book.scores)), \(localized("More score options"))")
         .accessibilityIdentifier("more.\(score.id.uuidString)")
+        // Without a tap target in the gap, SwiftUI forwards the touch to the nearby Open button.
+        .background {
+            Color.clear.contentShape(Rectangle())
+                .onTapGesture { }
+                .accessibilityHidden(true)
+                .padding(-8)
+        }
     }
 
     @ViewBuilder private func actions(_ score: SavedScore) -> some View {
         let starred = book.shelf.favorites.contains(score.id)
+        // The menu covers the score it was opened from, so it says which one that is.
+        // Not as the title of a Section: iOS 27 drops the identifiers of the buttons inside one.
+        Text(Self.name(of: score, among: book.scores))
         Button(starred ? localized("Remove from Favorites") : localized("Add to Favorites"), systemImage: starred ? "star.slash" : "star") {
             book.shelf.toggle(score.id)
         }.accessibilityIdentifier("toggleFavorite")
