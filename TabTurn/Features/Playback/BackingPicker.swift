@@ -6,11 +6,19 @@ struct BackingPicker: View {
     let book: Repertoire
     let initialQuery: String
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var importing = false
     @State private var importTask: Task<Void, Never>?
     @State private var addingLink = false
     @State private var link = ""
     @State private var title = ""
+    @State private var linkProblem = false
+    @State private var rejections = 0
+    @FocusState private var editing: LinkRow?
+    private enum LinkRow: Hashable { case link, problem, name, add }
+    /// Heights of the link rows, and of the part of the form that no bar or keyboard covers.
+    @State private var heights: [LinkRow: CGFloat] = [:]
+    @State private var room: CGFloat = 0
     @State private var failure: Failure?
     @State private var showingAll = false
     @State private var renaming: BackingTrack?
@@ -37,74 +45,12 @@ struct BackingPicker: View {
         let message: String
     }
 
+    /// Nothing can be added while a saved file is unreadable.
+    private var locked: Bool { session.loadFailed || session.timingLoadFailed }
+
     var body: some View {
         NavigationStack(path: $path) {
-            Form {
-                scoreOptions
-                if session.loadFailed || session.timingLoadFailed {
-                    Section {
-                        Text(session.timingLoadFailed ? ScoreTimingError.unreadable.localizedDescription :
-                             localized("Couldn’t load your backing tracks. Page turns are saved separately with the score."))
-                        Button(localized("Reload")) { session.retryLoadingTracks() }
-                    }
-                }
-                if let active = session.active, !active.scoreOnly {
-                    Section(localized("Current backing track")) {
-                        row(active)
-                        Button(localized("Turn off backing track"), systemImage: "speaker.slash") {
-                            session.stopReference()
-                            dismiss()
-                        }.accessibilityIdentifier("disconnect")
-                    }
-                }
-                if session.hasScoreTiming { saved }
-                Section {
-                    Button { requestVideo(.search) } label: {
-                        Label(localized("Search YouTube"), systemImage: "play.rectangle.fill")
-                            .fontWeight(.semibold).frame(minHeight: 32)
-                    }
-                    .accessibilityIdentifier("videoSearch")
-                    Button(localized("Import audio file"), systemImage: "waveform.badge.plus") { importing = true }
-                        .accessibilityIdentifier("importAudio")
-                    Button {
-                        addingLink.toggle()
-                    } label: {
-                        HStack {
-                            Label(localized("Use a link"), systemImage: "link")
-                            Spacer()
-                            Image(systemName: addingLink ? "chevron.up" : "chevron.down").font(.caption)
-                        }
-                    }
-                    .accessibilityIdentifier("videoLinkOptions")
-                    if addingLink {
-                        HStack(spacing: 8) {
-                            TextField(localized("Paste video link"), text: $link)
-                                .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                                .submitLabel(.go)
-                                .onSubmit { if !link.isEmpty { requestVideo(.link(link, title)) } }
-                                .accessibilityIdentifier("videoLink")
-                            Button(localized("Add video")) { requestVideo(.link(link, title)) }
-                                .buttonStyle(.borderedProminent)
-                                .tint(Color.segnoFill).fixedSize()
-                                .disabled(link.isEmpty).accessibilityIdentifier("addVideo")
-                        }
-                        TextField(localized("Track name (optional)"), text: $title)
-                            .submitLabel(.go)
-                            .onSubmit { if !link.isEmpty { requestVideo(.link(link, title)) } }
-                    }
-                } header: { Text(localized("Optional backing tracks")) } footer: {
-                    Text(localized("YouTube plays with the video on screen. For audio only, choose a file on your device."))
-                }
-                .disabled(session.loadFailed || session.timingLoadFailed)
-                if !session.hasScoreTiming { saved }
-                if let active = session.active { timing(active) }
-                Section {
-                    NavigationLink(localized("Copyright & Privacy")) { RightsNotice() }
-                        .accessibilityIdentifier("backingRights")
-                } footer: {
-                    Text(localized("Only import files you have the right to use. Segno doesn’t send your scores or audio files to the developer."))
-                }
-            }
+            scrollingChoices
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .copy:
@@ -137,7 +83,9 @@ struct BackingPicker: View {
                 if session.loading {
                     VStack(spacing: 14) {
                         ProgressView(localized("Checking audio"))
-                        Button(localized("Cancel")) { importTask?.cancel() }.frame(minHeight: 44)
+                        Button { importTask?.cancel() } label: {
+                            Text(localized("Cancel")).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }
                     }.padding()
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
                 }
@@ -171,6 +119,183 @@ struct BackingPicker: View {
             Button(localized("OK"), role: .cancel) {}
         } message: { Text($0.message) }
         .onDisappear { importTask?.cancel() }
+    }
+
+    private var scrollingChoices: some View {
+        ScrollViewReader { proxy in
+            choices
+                .background {
+                    Color.clear.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { room = $0 }
+                }
+                .onChange(of: editing) { reveal(in: proxy) }
+                .onChange(of: rejections) { reveal(in: proxy) }
+                .onChange(of: editedHeight) { reveal(in: proxy) }
+                .onChange(of: room) { reveal(in: proxy) }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    reveal(in: proxy)
+                }
+        }
+    }
+
+    /// Other rows are measured as they scroll into view. Following those too would undo the scrolling.
+    private var editedHeight: CGFloat? { editing.flatMap { heights[$0] } }
+
+    private var choices: some View {
+        Form {
+            scoreOptions
+            if locked {
+                Section {
+                    Text(session.timingLoadFailed ? ScoreTimingError.unreadable.localizedDescription :
+                         localized("Couldn’t load your backing tracks. Page turns are saved separately with the score."))
+                    Button(localized("Reload")) { session.retryLoadingTracks() }
+                        .accessibilityIdentifier("reloadBackings")
+                }
+            }
+            if let active = session.active, !active.scoreOnly {
+                Section(localized("Current backing track")) {
+                    row(active)
+                    Button(localized("Turn off backing track"), systemImage: "speaker.slash") {
+                        session.stopReference()
+                        dismiss()
+                    }.accessibilityIdentifier("disconnect")
+                }
+            }
+            if session.hasScoreTiming { saved }
+            sources
+            if !session.hasScoreTiming { saved }
+            if let active = session.active { timing(active) }
+            Section {
+                NavigationLink(localized("Copyright & Privacy")) { RightsNotice() }
+                    .accessibilityIdentifier("backingRights")
+            } footer: {
+                Text(localized("Only import files you have the right to use. Segno doesn’t send your scores or audio files to the developer."))
+            }
+        }
+    }
+
+    private var sources: some View {
+        Section {
+            Button { requestVideo(.search) } label: {
+                sourceLabel(localized("Search YouTube"), symbol: "play.rectangle.fill")
+                    .fontWeight(.semibold).frame(minHeight: 32)
+            }
+            .accessibilityIdentifier("videoSearch")
+            Button { importing = true } label: {
+                sourceLabel(localized("Import audio file"), symbol: "waveform.badge.plus")
+            }
+            .accessibilityIdentifier("importAudio")
+            Button { addingLink.toggle() } label: {
+                sourceLabel(localized("Use a link"), symbol: "link", trailing: addingLink ? "chevron.up" : "chevron.down")
+            }
+            .accessibilityIdentifier("videoLinkOptions")
+            if addingLink { linkRows }
+        } header: { Text(localized("Optional backing tracks")) } footer: {
+            Text(locked ? localized("Reload first, then you can add a backing track.") :
+                 localized("YouTube plays with the video on screen. For audio only, choose a file on your device."))
+        }
+        .disabled(locked)
+    }
+
+    private func sourceLabel(_ title: String, symbol: String, trailing: String? = nil) -> some View {
+        // A disabled row keeps its symbol in the accent color by itself.
+        let style = locked ? AnyShapeStyle(Color.primary.opacity(0.65)) : AnyShapeStyle(.tint)
+        return HStack {
+            Label { Text(title).foregroundStyle(style) } icon: { Image(systemName: symbol).foregroundStyle(style) }
+            if let mark = locked ? "lock.fill" : trailing {
+                Spacer()
+                Image(systemName: mark).font(.caption).foregroundStyle(style).accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder private var linkRows: some View {
+        measured(.link, entry(localized("YouTube video link"), example: "https://youtu.be/…", text: $link, row: .link,
+                              clear: localized("Clear video link")))
+            .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            .onChange(of: link) {
+                if link.isEmpty || BackingTrack.youtubeID(link) != nil { linkProblem = false }
+            }
+            .listRowSeparator(linkProblem ? .hidden : .automatic, edges: .bottom)
+        if linkProblem {
+            measured(.problem, Label { Text(linkAdvice) } icon: {
+                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
+            })
+            .font(.subheadline)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("videoLinkProblem")
+        }
+        measured(.name, entry(localized("Track name (optional)"), example: localized("Song or artist"), text: $title, row: .name,
+                              clear: localized("Clear track name")))
+        measured(.add, Button(action: addLink) {
+            Text(localized("Add video")).frame(maxWidth: .infinity, minHeight: 32)
+        })
+        .buttonStyle(.borderedProminent).tint(Color.segnoFill)
+        .disabled(link.isEmpty)
+        .accessibilityIdentifier("addVideo")
+    }
+
+    private var linkAdvice: String { localized("Paste a YouTube video link, such as https://youtu.be/…") }
+
+    private func measured(_ row: LinkRow, _ content: some View) -> some View {
+        content.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[row] = $0 }.id(row)
+    }
+
+    private func entry(_ name: String, example: String, text: Binding<String>, row: LinkRow, clear: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            // The field already says its name aloud.
+            Text(name).font(.subheadline).accessibilityHidden(true)
+            HStack(spacing: 8) {
+                TextField(name, text: text, prompt: Text(verbatim: example))
+                    .focused($editing, equals: row)
+                    .submitLabel(.go).onSubmit(addLink)
+                    .accessibilityLabel(name)
+                    .accessibilityIdentifier(row == .link ? "videoLink" : "videoName")
+                if !text.wrappedValue.isEmpty {
+                    Button {
+                        text.wrappedValue = ""
+                        editing = row
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(clear)
+                    .accessibilityIdentifier(row == .link ? "clearVideoLink" : "clearVideoName")
+                }
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    /// Shows the whole link form above the keyboard. Without room for all of it, the field being typed in comes first.
+    private func reveal(in proxy: ScrollViewProxy) {
+        guard let editing else { return }
+        func fits(_ rows: [LinkRow]) -> Bool {
+            var total: CGFloat = 0
+            for row in rows {
+                guard let height = heights[row] else { return false }
+                total += height + 32 // The list keeps a margin above and below each row.
+            }
+            return total <= room
+        }
+        let form: [LinkRow] = linkProblem ? [.link, .problem, .name, .add] : [.link, .name, .add]
+        let target: LinkRow = fits(form) ? .link : editing
+        // The field is at the bottom of its row, under its name.
+        proxy.scrollTo(target, anchor: fits([target]) ? .top : .bottom)
+    }
+
+    private func addLink() {
+        guard BackingTrack.youtubeID(link) != nil else {
+            linkProblem = true
+            editing = .link
+            rejections += 1
+            // The focus may already be in the field, and then nothing else would be read.
+            var advice = AttributedString(linkAdvice)
+            advice.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(advice).post()
+            return
+        }
+        requestVideo(.link(link, title))
     }
 
     @ViewBuilder private var scoreOptions: some View {
@@ -254,34 +379,29 @@ struct BackingPicker: View {
                         .accessibilityIdentifier("allBackings")
                 }
             } header: { Text(localized("Saved backing tracks")) } footer: {
-                Text(session.isTab ? localized("Each recording keeps its own matched bars.") : localized("Choosing another track won’t change the score’s page turns."))
+                if session.timingLoadFailed { Text(localized("Reload your page turns first, then you can choose a backing track.")) }
+                else { Text(session.isTab ? localized("Each recording keeps its own matched bars.") : localized("Choosing another track won’t change the score’s page turns.")) }
             }
         }
     }
 
     private func row(_ track: BackingTrack) -> some View {
         let selected = session.active?.id == track.id
-        var parts = [track.videoID == nil ? localized("Audio") : "YouTube"]
-        if let length = track.mediaDuration { parts.append(length.shortClock) }
-        if !selected && session.lastTrackID == track.id { parts.insert(localized("Last used"), at: 0) }
-        let details = parts.joined(separator: " · ")
-        return HStack(spacing: 0) {
+        let tracks = session.orderedTracks
+        let lastUsed = !selected && session.lastTrackID == track.id
+        let details = (lastUsed ? [localized("Last used")] : []) + [track.kindAndLength]
+        let spoken: [String] = [track.name, details.joined(separator: " · "), track.place(among: tracks)].compactMap { $0 }
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 8)) :
+            AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             Button { choose(track) } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: track.videoID == nil ? "waveform" : "play.rectangle")
-                        .font(.title2).foregroundStyle(.tint).frame(width: 28)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(track.name).font(.headline).foregroundStyle(.primary).lineLimit(2)
-                        Text(details).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    if selected { Image(systemName: "checkmark").font(.headline).foregroundStyle(.tint) }
-                }
-                .frame(minHeight: 56)
-                .contentShape(Rectangle())
+                trackLabel(track, details: details.joined(separator: " · "), selected: selected)
+                    .frame(minHeight: 56)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(track.name), \(details)")
+            .disabled(session.timingLoadFailed)
+            .accessibilityLabel(spoken.joined(separator: ", "))
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("backing.\(track.id.uuidString)")
             .contextMenu { actions(track) }
@@ -289,7 +409,7 @@ struct BackingPicker: View {
                 Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(localized("More backing track options"))
+            .accessibilityLabel(localized("More options for %1$@", track.spokenName(among: tracks)))
             .accessibilityIdentifier("backingMore.\(track.id.uuidString)")
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -297,6 +417,35 @@ struct BackingPicker: View {
             Button(localized("Delete"), systemImage: "trash") { deleting = track }
                 .tint(.red)
                 .accessibilityIdentifier("removeBacking")
+        }
+    }
+
+    @ViewBuilder private func trackLabel(_ track: BackingTrack, details: String, selected: Bool) -> some View {
+        let large = typeSize.isAccessibilitySize
+        let name = Text(track.name).font(.headline).foregroundStyle(.primary)
+            .lineLimit(large ? 4 : 2).truncationMode(.middle).multilineTextAlignment(.leading)
+        let note = Text(details).font(.subheadline).foregroundStyle(.secondary)
+        let symbol = Image(systemName: track.videoID == nil ? "waveform" : "play.rectangle")
+            .font(.title2).foregroundStyle(.tint)
+        let check = Image(systemName: "checkmark").font(.headline).foregroundStyle(.tint)
+        if large {
+            // Beside the symbol and the menu, even a short name breaks inside a word.
+            VStack(alignment: .leading, spacing: 4) {
+                name
+                HStack(spacing: 12) {
+                    symbol
+                    note
+                    Spacer(minLength: 0)
+                    if selected { check }
+                }
+            }
+        } else {
+            HStack(spacing: 12) {
+                symbol.frame(width: 28)
+                VStack(alignment: .leading, spacing: 4) { name; note }
+                Spacer(minLength: 0)
+                if selected { check }
+            }
         }
     }
 
@@ -400,5 +549,25 @@ struct BackingPicker: View {
         // Closing the sheet mid-import cancels the copy; that is not a failure to report.
         if error is CancellationError || (error as? CocoaError)?.code == .userCancelled { return }
         failure = Failure(title: title, message: error.localizedDescription)
+    }
+}
+
+extension BackingTrack {
+    var kindAndLength: String {
+        let kind = videoID == nil ? localized("Audio file") : "YouTube"
+        return mediaDuration.map { kind + " · " + $0.shortClock } ?? kind
+    }
+
+    /// Tells apart tracks whose name, kind and length are all the same.
+    func place(among tracks: [BackingTrack]) -> String? {
+        let alike = tracks.filter { $0.name == name && $0.kindAndLength == kindAndLength }
+        guard alike.count > 1, let index = alike.firstIndex(where: { $0.id == id }) else { return nil }
+        return localized("No. %1$@", index + 1)
+    }
+
+    /// The name alone, unless another track has it too.
+    func spokenName(among tracks: [BackingTrack]) -> String {
+        guard tracks.contains(where: { $0.id != id && $0.name == name }) else { return name }
+        return [name, kindAndLength, place(among: tracks)].compactMap { $0 }.joined(separator: ", ")
     }
 }

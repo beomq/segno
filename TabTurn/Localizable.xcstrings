@@ -1081,6 +1081,42 @@
         }
       }
     },
+    "Audio file": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음원"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音源"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áudio"
+          }
+        }
+      }
+    },
     "Auto": {
       "comment": "ScoreDisplay",
       "extractionState": "manual",
@@ -2390,7 +2426,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "인터넷 연결을 확인한 뒤 다시 검색하세요. 기기에 저장한 MR도 사용할 수 있습니다."
+            "value": "인터넷 연결을 확인한 뒤 다시 검색하세요. 기기에 저장한 음원도 사용할 수 있습니다."
           }
         },
         "ja": {
@@ -3057,6 +3093,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apagar as marcas de “%1$@” (%2$@)?"
+          }
+        }
+      }
+    },
+    "Clear track name": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear track name"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반주 이름 지우기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伴奏名を消去"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar nombre de la pista"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar nome da faixa"
+          }
+        }
+      }
+    },
+    "Clear video link": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear video link"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영상 링크 지우기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画のリンクを消去"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar enlace del vídeo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar link do vídeo"
           }
         }
       }
@@ -7250,7 +7358,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "MR 파일 가져오기"
+            "value": "음원 파일 가져오기"
           }
         },
         "ja": {
@@ -7574,7 +7682,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기존 기록을 보존하고 반응형 타이밍 시작"
+            "value": "기존 기록을 남기고 줄별 기록 시작"
           }
         },
         "ja": {
@@ -9793,38 +9901,38 @@
         }
       }
     },
-    "More backing track options": {
+    "More options for %1$@": {
       "comment": "BackingPicker",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "More backing track options"
+            "value": "More options for %1$@"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반주 더보기"
+            "value": "%1$@ 반주 더보기"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "伴奏のその他の操作"
+            "value": "%1$@のその他の操作"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más opciones de la pista"
+            "value": "Más opciones de %1$@"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mais opções da faixa"
+            "value": "Mais opções de %1$@"
           }
         }
       }
@@ -10257,6 +10365,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma repetição encontrada. A ordem foi mantida e só as linhas em pausa foram atualizadas."
+          }
+        }
+      }
+    },
+    "No. %1$@": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No. %1$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@번째"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@番目"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N.º %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N.º %1$@"
           }
         }
       }
@@ -11341,38 +11485,38 @@
         }
       }
     },
-    "Paste video link": {
+    "Paste a YouTube video link, such as https://youtu.be/…": {
       "comment": "BackingPicker",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste video link"
+            "value": "Paste a YouTube video link, such as https://youtu.be/…"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "동영상 링크 붙여넣기"
+            "value": "YouTube 영상 링크를 붙여 넣어 주세요. 예: https://youtu.be/…"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "動画のリンクを貼り付け"
+            "value": "YouTube 動画のリンクを貼り付けてください。例：https://youtu.be/…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega el enlace del vídeo"
+            "value": "Pega el enlace de un vídeo de YouTube, por ejemplo https://youtu.be/…"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cole o link do vídeo"
+            "value": "Cole o link de um vídeo do YouTube, por exemplo https://youtu.be/…"
           }
         }
       }
@@ -12381,6 +12525,78 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recarregar"
+          }
+        }
+      }
+    },
+    "Reload first, then you can add a backing track.": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload first, then you can add a backing track."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 읽은 뒤 반주를 추가할 수 있어요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込みすると伴奏を追加できます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a cargar para poder añadir un acompañamiento."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarregue para poder adicionar um acompanhamento."
+          }
+        }
+      }
+    },
+    "Reload your page turns first, then you can choose a backing track.": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload your page turns first, then you can choose a backing track."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "넘김 기록을 다시 읽은 뒤 반주를 고를 수 있어요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "譜めくりの記録を再読み込みすると伴奏を選べます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a cargar los cambios de página para poder elegir un acompañamiento."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarregue as viradas para poder escolher um acompanhamento."
           }
         }
       }
@@ -16574,7 +16790,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에 저장한 MR 파일도 삭제됩니다."
+            "value": "이 기기에 저장한 음원 파일도 삭제됩니다."
           }
         },
         "ja": {
@@ -19657,6 +19873,42 @@
         }
       }
     },
+    "YouTube didn’t answer. Search again, or go back and use an audio file on this device.": {
+      "comment": "YouTubeSearch",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube didn’t answer. Search again, or go back and use an audio file on this device."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube가 응답하지 않아요. 다시 검색하거나, 뒤로 가서 기기에 있는 음원을 쓸 수 있어요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube から応答がありません。もう一度検索するか、戻って端末の音源を使ってください。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube no responde. Busca de nuevo o vuelve atrás y usa un audio del dispositivo."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O YouTube não respondeu. Busque de novo ou volte e use um áudio do dispositivo."
+          }
+        }
+      }
+    },
     "YouTube isn’t responding. Check your connection and try again. Your marks are safe.": {
       "comment": "VideoPlayerBridge",
       "extractionState": "manual",
@@ -19761,6 +20013,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Busca no YouTube"
+          }
+        }
+      }
+    },
+    "YouTube video link": {
+      "comment": "BackingPicker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube video link"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube 영상 링크"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube 動画のリンク"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enlace del vídeo de YouTube"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link do vídeo do YouTube"
           }
         }
       }

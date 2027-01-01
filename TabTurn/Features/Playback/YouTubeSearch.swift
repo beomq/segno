@@ -30,42 +30,70 @@ enum YouTubeSearch {
 }
 
 @MainActor @Observable
-private final class SearchBrowser: NSObject, WKNavigationDelegate {
-    let web: WKWebView
+final class SearchBrowser: NSObject, WKNavigationDelegate {
+    typealias Load = @MainActor (WKWebView, URLRequest) -> AnyObject?
+    /// The words in the search field, and those last sent to YouTube.
+    var query = ""
+    private(set) var searched: String?
     private(set) var loading = false
     private(set) var videoID: String?
     private(set) var canGoBack = false
     private(set) var failure: String?
-    private(set) var query = ""
     @ObservationIgnored private var address: NSKeyValueObservation?
+    @ObservationIgnored private let limit: Duration
+    @ObservationIgnored private let load: Load
+    /// Ends the wait for an answer to the last search.
+    @ObservationIgnored private(set) var deadline: Task<Void, Never>?
+    /// The page being waited for. Whatever an earlier one still reports is ignored.
+    @ObservationIgnored private var latest: AnyObject?
+    @ObservationIgnored private var answered = false
 
-    override init() {
+    init(query: String = "", limit: Duration = .seconds(9), load: @escaping Load = { $0.load($1) }) {
+        self.limit = limit
+        self.load = load
+        super.init()
+        self.query = query
+    }
+
+    /// Made for the first search, not before.
+    @ObservationIgnored private(set) lazy var web: WKWebView = {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.allowsInlineMediaPlayback = true
         configuration.allowsPictureInPictureMediaPlayback = false
         configuration.mediaTypesRequiringUserActionForPlayback = .all
-        web = WKWebView(frame: .zero, configuration: configuration)
-        super.init()
+        let web = WKWebView(frame: .zero, configuration: configuration)
         web.navigationDelegate = self
         web.allowsBackForwardNavigationGestures = true
         // YouTube also navigates within the current document, without didFinish.
-        address = web.observe(\.url, options: [.new]) { [weak self] _, _ in
+        self.address = web.observe(\.url, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in self?.updateAddress() }
         }
-    }
+        return web
+    }()
 
-    func search(_ text: String) {
-        guard let url = YouTubeSearch.url(for: text) else { return }
-        query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Every search, the first or a repeated one, sends what the field says now and only with consent.
+    func search() throws {
+        guard YouTubeConsent.granted else { throw BackingError.consentRequired }
+        guard let url = YouTubeSearch.url(for: query) else { return }
+        stop()
+        searched = query.trimmingCharacters(in: .whitespacesAndNewlines)
         videoID = nil
         failure = nil
+        answered = false
         loading = true
-        web.pauseAllMediaPlayback(completionHandler: nil)
-        web.load(URLRequest(url: url, timeoutInterval: 20))
+        deadline = Task { [weak self, limit] in
+            try? await Task.sleep(for: limit)
+            guard !Task.isCancelled else { return }
+            self?.reachLimit()
+        }
+        latest = load(web, URLRequest(url: url, timeoutInterval: 20))
     }
 
     func stop() {
+        guard searched != nil else { return }
+        deadline?.cancel()
+        latest = nil
         web.pauseAllMediaPlayback(completionHandler: nil)
         web.stopLoading()
     }
@@ -86,34 +114,64 @@ private final class SearchBrowser: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        loading = true
-        failure = nil
-        videoID = nil
+        started(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        appeared(navigation)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        finished(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        failed(navigation, error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        failed(navigation, error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        failed(latest, URLError(.networkConnectionLost))
+    }
+
+    func started(_ page: AnyObject?) {
+        // A search that has ended stays ended until the musician searches again.
+        guard failure == nil else { return }
+        latest = page
+        loading = true
+        videoID = nil
+    }
+
+    func appeared(_ page: AnyObject?) {
+        if page === latest { answered = true }
+    }
+
+    func finished(_ page: AnyObject?) {
+        guard page === latest else { return }
+        deadline?.cancel()
         loading = false
         updateAddress()
     }
 
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        failed(error)
+    func failed(_ page: AnyObject?, _ error: Error) {
+        guard page === latest, (error as? URLError)?.code != .cancelled else { return }
+        end(localized("Check your internet connection and search again. You can also use an audio file on this device."))
     }
 
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        failed(error)
+    private func reachLimit() {
+        // YouTube is on screen already. Slow pictures are no reason to take it away.
+        if answered { loading = false }
+        else { end(localized("YouTube didn’t answer. Search again, or go back and use an audio file on this device.")) }
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        failed(URLError(.networkConnectionLost))
-    }
-
-    private func failed(_ error: Error) {
-        guard (error as? URLError)?.code != .cancelled else { return }
+    private func end(_ reason: String) {
+        stop()
         loading = false
         videoID = nil
-        failure = localized("Check your internet connection and search again. You can also use an audio file on this device.")
-        stop()
+        failure = reason
     }
 }
 
@@ -126,45 +184,48 @@ private struct SearchResults: UIViewRepresentable {
 struct YouTubeSearchView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
-    @State private var query: String
-    @State private var browser: SearchBrowser?
+    @State private var browser: SearchBrowser
     @State private var failure: String?
     @FocusState private var editing: Bool
     private let connect: (String, String) throws -> Void
 
     init(initialQuery: String, connect: @escaping (String, String) throws -> Void) {
-        _query = State(initialValue: initialQuery)
+        _browser = State(initialValue: SearchBrowser(query: initialQuery))
         self.connect = connect
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField(localized("Song or artist"), text: $query)
+                    TextField(localized("Song or artist"), text: $browser.query)
                         .focused($editing).submitLabel(.search).onSubmit(search)
-                        .autocorrectionDisabled().accessibilityIdentifier("videoQuery")
-                    if !query.isEmpty {
-                        Button { query = ""; editing = true } label: {
+                        .autocorrectionDisabled()
+                        .accessibilityLabel(localized("YouTube search")).accessibilityIdentifier("videoQuery")
+                    if !browser.query.isEmpty {
+                        Button { browser.query = ""; editing = true } label: {
                             Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                        }.accessibilityLabel(localized("Clear search text"))
+                                .frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel(localized("Clear search text")).accessibilityIdentifier("clearVideoQuery")
                     }
                 }
-                .padding(.horizontal, 12).frame(minHeight: 44)
+                .padding(.leading, 12).frame(minHeight: 44)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-                Button(localized("Search"), action: search)
-                    .fontWeight(.semibold).frame(minHeight: 44)
-                    .disabled(YouTubeSearch.url(for: query) == nil)
-                    .accessibilityIdentifier("submitVideoSearch")
+                Button(action: search) {
+                    Text(localized("Search")).fontWeight(.semibold)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }
+                .disabled(YouTubeSearch.url(for: browser.query) == nil)
+                .accessibilityIdentifier("submitVideoSearch")
             }.padding(.horizontal).padding(.vertical, 8)
-            if let browser {
+            if browser.searched != nil {
                 if let failure = browser.failure {
-                    ContentUnavailableView {
-                        Label(localized("Can’t open YouTube"), systemImage: "wifi.exclamationmark")
-                    } description: { Text(failure) } actions: {
-                        Button(localized("Search again")) { browser.search(browser.query) }
-                            .buttonStyle(.borderedProminent).accessibilityIdentifier("retryVideoSearch")
+                    // With the largest text the button would otherwise end up below the screen.
+                    ViewThatFits(in: .vertical) {
+                        problem(failure)
+                        ScrollView { problem(failure) }
                     }
                 } else {
                     HStack(spacing: 10) {
@@ -174,7 +235,7 @@ struct YouTubeSearchView: View {
                         if browser.loading { ProgressView().controlSize(.small) }
                         if let id = browser.videoID {
                             Spacer()
-                            Button(localized("Use this video")) { choose(id, in: browser) }
+                            Button { choose(id) } label: { Text(localized("Use this video")).frame(minHeight: 32) }
                                 .buttonStyle(.borderedProminent).accessibilityIdentifier("connectSearchVideo")
                         } else {
                             Text(localized("Open a video to use it as a backing track."))
@@ -201,31 +262,37 @@ struct YouTubeSearchView: View {
                     .accessibilityIdentifier("closeVideoSearch")
             }
         }
-        .onDisappear { browser?.stop() }
+        .onDisappear { browser.stop() }
         .onChange(of: phase) {
-            if phase != .active { browser?.web.pauseAllMediaPlayback(completionHandler: nil) }
+            if phase != .active, browser.searched != nil { browser.web.pauseAllMediaPlayback(completionHandler: nil) }
         }
         .alert(localized("Can’t open backing track"), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button(localized("OK"), role: .cancel) {}
         } message: { Text(failure ?? "") }
     }
 
-    private func search() {
-        guard YouTubeConsent.granted else {
-            failure = localized("Review the YouTube notice under Page turns & practice.")
-            return
+    private func problem(_ reason: String) -> some View {
+        ContentUnavailableView {
+            Label(localized("Can’t open YouTube"), systemImage: "wifi.exclamationmark")
+        } description: { Text(reason) } actions: {
+            Button(action: search) { Text(localized("Search again")).frame(minHeight: 34) }
+                .buttonStyle(.borderedProminent)
+                .disabled(YouTubeSearch.url(for: browser.query) == nil)
+                .accessibilityIdentifier("retryVideoSearch")
         }
-        guard YouTubeSearch.url(for: query) != nil else { return }
-        editing = false
-        let page = browser ?? SearchBrowser()
-        browser = page
-        page.search(query)
     }
 
-    private func choose(_ id: String, in browser: SearchBrowser) {
+    private func search() {
+        do {
+            try browser.search()
+            editing = false
+        } catch { failure = error.localizedDescription }
+    }
+
+    private func choose(_ id: String) {
         guard id == YouTubeSearch.videoID(at: browser.web.url) else { return }
         browser.stop()
-        do { try connect("https://www.youtube.com/watch?v=\(id)", browser.query) }
+        do { try connect("https://www.youtube.com/watch?v=\(id)", browser.searched ?? "") }
         catch { failure = error.localizedDescription }
     }
 }
