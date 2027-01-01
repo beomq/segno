@@ -16993,38 +16993,38 @@
         }
       }
     },
-    "Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. Page turns are saved separately with the score.": {
+    "Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. If that doesn’t help, import the score again and add your tracks there. This score keeps its page turns.": {
       "comment": "BackingTrack",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. Page turns are saved separately with the score."
+            "value": "Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. If that doesn’t help, import the score again and add your tracks there. This score keeps its page turns."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반주 목록을 읽지 못해 저장과 삭제를 멈췄어요. 악보를 닫았다가 다시 열어 주세요. 악보의 넘김 기록은 따로 보관돼요."
+            "value": "반주 목록을 읽지 못해 저장과 삭제를 멈췄어요. 악보를 닫았다가 다시 열어 주세요. 그래도 안 되면 악보를 한 번 더 가져와서 반주를 새로 연결하세요. 이 악보의 넘김 기록은 그대로 남아요."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "伴奏リストを読み込めないため、保存と削除を停止しました。楽譜を閉じて開き直してください。譜めくりの記録は楽譜に別途保存されています。"
+            "value": "伴奏リストを読み込めないため、保存と削除を停止しました。楽譜を閉じて開き直してください。それでも直らない場合は、楽譜をもう一度読み込み、そこに伴奏を追加してください。この楽譜の譜めくりの記録はそのまま残ります。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede leer la lista de acompañamientos, así que no se puede guardar ni eliminar. Cierra la partitura y vuelve a abrirla. Los cambios de página se guardan por separado con la partitura."
+            "value": "No se puede leer la lista de acompañamientos, así que no se puede guardar ni eliminar. Cierra la partitura y vuelve a abrirla. Si no se soluciona, importa la partitura otra vez y añade allí tus acompañamientos. Esta partitura conserva sus cambios de página."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler a lista de acompanhamentos, por isso não dá para salvar nem apagar. Feche a partitura e abra de novo. As viradas ficam salvas separadamente na partitura."
+            "value": "Não foi possível ler a lista de acompanhamentos, por isso não dá para salvar nem apagar. Feche a partitura e abra de novo. Se não resolver, importe a partitura outra vez e adicione os acompanhamentos nela. Esta partitura mantém suas viradas."
           }
         }
       }
@@ -17942,7 +17942,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "편집 구간이 올바르지 않아요. 페이지와 위아래 범위를 확인해 주세요."
+            "value": "편집 구간이 올바르지 않아요. 쪽과 위아래 범위를 확인해 주세요."
           }
         },
         "ja": {
@@ -18698,7 +18698,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "넘김 시점 · 0.1초 단위"
+            "value": "넘김 시각 · 0.1초 단위"
           }
         },
         "ja": {
