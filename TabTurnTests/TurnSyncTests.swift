@@ -196,6 +196,41 @@ final class TurnSyncTests: XCTestCase {
         XCTAssertEqual(try BackingStore(score: aligned).loadTiming()?.rows?.order, RowTiming(score: aligned).order)
     }
 
+    /// The app can be ended between the two files that a received take replaces.
+    func testATakeReceivedHalfwayIsCompletedByTheNextSync() async throws {
+        let pdf = try independentPDF()
+        var sender = try await score(pdf)
+        sender.rowSlices = [ScoreSlice(page: 2), ScoreSlice(page: 3), ScoreSlice(page: 2), ScoreSlice(page: 5)]
+        sender.hasEditedOrder = true
+        try await library.save(sender)
+        let marks = try write([5, 11, 20], for: sender)
+        let key = try await library.turnKey(for: sender)
+        let packet = try await library.packet(for: sender, matching: marks.revision)
+        cloud.contents[key.name] = packet
+        let remote = try SharedTurns.unpack(packet, key: key)
+
+        let receiver = try await score(pdf)
+        var ordered = receiver
+        ordered.rowSlices = remote.lines
+        let store = BackingStore(score: receiver)
+        var arrived: Data?
+        try store.saveTiming(remote.timing.aligned(to: ordered), replacing: nil) { arrived = try? Data(contentsOf: store.timingURL) }
+        for ended in [receiver, ordered] {
+            try FileManager.default.removeItem(at: store.timingURL)
+            try arrived?.write(to: store.timingURL)
+            try await library.save(ended)
+            let tablet = try makeBook([ended])
+            tablet.sync.setEnabled(true, for: tablet)
+            try await drain(tablet)
+            XCTAssertNil(tablet.sync.issue)
+            let whole = try XCTUnwrap(tablet.scores.first)
+            XCTAssertEqual(whole.rowSlices?.map(\.page), [2, 3, 2, 5])
+            let track = try XCTUnwrap(store.loadTiming()).standalone(for: whole)
+            XCTAssertTrue(track.matches(whole))
+            XCTAssertEqual(track.rowTiming?.times, [1: 5, 2: 11, 3: 20])
+        }
+    }
+
     func testActivePlaybackDefersRemoteMarksThenReopeningReceivesThemAndAReset() async throws {
         let first = try await score()
         let second = try await score()

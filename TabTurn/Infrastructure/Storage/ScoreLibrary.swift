@@ -577,8 +577,13 @@ extension ScoreLibrary {
         guard aligned.standalone(for: updated).matches(updated) else { throw TurnSyncError.inconsistent }
         // The revision check serializes a local tap racing a download. Keep the original
         // metadata on disk unless a new playing order actually has to be published.
-        try store.saveTiming(aligned, replacing: revision) {
-            if updated != score { try self.writeScore(updated, pageCount: current.pageCount) }
+        do {
+            try store.saveTiming(aligned, replacing: revision) {
+                if updated != score { try self.writeScore(updated, pageCount: current.pageCount) }
+            }
+        } catch {
+            if updated != score { try writeScore(score, pageCount: current.pageCount) }
+            throw error
         }
         return updated
     }
