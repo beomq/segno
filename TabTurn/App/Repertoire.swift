@@ -48,7 +48,12 @@ final class Repertoire {
     private(set) var backing: BackingSession?
     var hasBacking: Bool { backing?.active != nil }
     // Session-only. Never retain a second PDF, player, or rendered page for a bookmark.
-    @ObservationIgnored private var places: [UUID: Int] = [:]
+    private enum Place {
+        case entry(Int)
+        case marked(BackingSession.PDFVisit, source: URLResourceValues)
+    }
+    @ObservationIgnored private var places: [UUID: Place] = [:]
+    @ObservationIgnored private var openedPDF: URLResourceValues?
     var keepLastLine = true {
         didSet {
             guard var selection, let document, !usingArrangement else { return }
@@ -87,7 +92,11 @@ final class Repertoire {
 
     func rememberPlace() {
         guard let selection else { return }
-        places[selection.id] = position
+        if let visit = backing?.markedPDFVisit, let openedPDF {
+            places[selection.id] = .marked(visit, source: openedPDF)
+        } else {
+            places[selection.id] = .entry(position)
+        }
         backing?.keepPractice()
     }
 
@@ -133,14 +142,26 @@ final class Repertoire {
         tune = notes
         sheet = nil
         document = pdf
+        // Compare the file we opened, not a replacement already at its URL when we leave.
+        openedPDF = preview || notes != nil ? nil : try? score.url.resourceValues(
+            forKeys: [.fileResourceIdentifierKey, .generationIdentifierKey])
         // Old metadata had no geometry. Inspect it only here, never when a turn is saved.
         paper = score.paper ?? (1...pdf.numberOfPages).compactMap { index in
             pdf.page(at: index).map { PageGeometry($0, song: score.arrangement) }
         }
         arrange(score, preview: preview, recounted: recounted)
         if !preview {
-            let limit = score.arrangement?.lines.count ?? (useRows ? rows.count : importedPages.count)
-            if let entry = places[score.id], (0..<limit).contains(entry) { position = entry }
+            switch places.removeValue(forKey: score.id) {
+            case .entry(let entry):
+                let limit = score.arrangement?.lines.count ?? (useRows ? rows.count : importedPages.count)
+                if (0..<limit).contains(entry) { position = entry }
+            case .marked(let visit, let source):
+                if openedPDF?.fileResourceIdentifier?.isEqual(source.fileResourceIdentifier) == true,
+                   openedPDF?.generationIdentifier?.isEqual(source.generationIdentifier) == true {
+                    backing?.returnToPDFVisit(visit)
+                }
+            case nil: break
+            }
             backing?.returnToPractice()
             shelf.visited(score.id)
             Task {
@@ -331,6 +352,7 @@ final class Repertoire {
 
     func receivedTurns(_ updated: SavedScore, replacing original: SavedScore) async {
         guard let index = scores.firstIndex(of: original) else { return }
+        places[updated.id] = nil
         scores[index] = updated
         if selection?.id == updated.id, acceptsTurns(for: original) {
             let localDisplay = display
@@ -367,6 +389,7 @@ final class Repertoire {
         }
         let addedRows = selection?.rowSlices == nil && edited.rowSlices != nil
         try await ScoreLibrary.shared.save(edited)
+        places[edited.id] = nil
         if let index = scores.firstIndex(where: { $0.id == edited.id }) { scores[index] = edited }
         arrange(edited)
         if addedRows { display.fixed = false; storeDisplay() }
@@ -513,6 +536,7 @@ final class Repertoire {
         choosingPart = false
         showJumpNote = false
         document = nil
+        openedPDF = nil
         showImportTip = false
         selection = nil
     }
