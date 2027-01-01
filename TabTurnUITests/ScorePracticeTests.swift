@@ -121,6 +121,155 @@ final class ScorePracticeTests: XCTestCase {
         XCTAssertTrue(clear.exists)
     }
 
+    /// Marks one turn after another until the last page, without waiting for the music.
+    private func markToTheEnd(_ check: () -> Void = {}) {
+        let record = app.buttons["recordTurns"]
+        for _ in 0..<12 where record.label != "마지막 쪽" {
+            app.buttons["forwardTen"].tap()
+            XCTAssertTrue(record.wait(for: \.isEnabled, toEqual: true, timeout: 4))
+            record.tap()
+            XCTAssertTrue(app.buttons["finishRecording"].waitForExistence(timeout: 4))
+            check()
+        }
+        XCTAssertEqual(record.label, "마지막 쪽")
+    }
+
+    func testPlayAndMarkKeepTheirPlacesFromTheFirstTapToReplay() throws {
+        XCUIDevice.shared.orientation = .portrait
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        let play = app.buttons["playBacking"], record = app.buttons["recordTurns"], options = app.buttons["backingOptions"]
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        XCTAssertFalse(record.isEnabled)
+        let place = record.frame, left = play.frame
+        XCTAssertGreaterThanOrEqual(place.height, 48)
+        XCTAssertGreaterThanOrEqual(place.width, app.frame.width / 2)
+        XCTAssertGreaterThanOrEqual(options.frame.minX - place.maxX, 12)
+        markToTheEnd {
+            XCTAssertEqual(record.frame.minX, place.minX, accuracy: 0.5)
+            XCTAssertEqual(record.frame.width, place.width, accuracy: 0.5)
+            XCTAssertEqual(record.frame.minY, place.minY, accuracy: 0.5)
+        }
+        XCTAssertFalse(record.isEnabled)
+        // The lines stay on the pages they were marked on.
+        let sheet = app.images["paper"], page = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH '쪽' AND label CONTAINS ' / '")).firstMatch
+        let paper = sheet.frame, shown = page.label
+        app.buttons["finishRecording"].tap()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 5))
+        XCTAssertEqual(sheet.frame.height, paper.height, accuracy: 0.5)
+        XCTAssertEqual(page.label, shown)
+        XCTAssertEqual(play.frame.midX, left.midX, accuracy: 2)
+        XCTAssertEqual(play.frame.midY, left.midY, accuracy: 2)
+    }
+
+    /// One mark of four pages: the second page never turns by itself, so it must not count down.
+    func testAfterMarkingTheBarWaitsWhereNoTurnIsSavedAndOutlivesFullScreen() throws {
+        XCUIDevice.shared.orientation = .portrait
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        let record = app.buttons["recordTurns"], forward = app.buttons["forwardTen"], play = app.buttons["playBacking"]
+        XCTAssertTrue(forward.waitForExistence(timeout: 5))
+        forward.tap()
+        XCTAssertTrue(record.wait(for: \.isEnabled, toEqual: true, timeout: 4))
+        record.tap()
+        let readout = app.descendants(matching: .any)["screenTiming"].firstMatch
+        XCTAssertTrue(readout.waitForExistence(timeout: 4))
+        XCTAssertTrue(readout.label.contains("남음"), "The forecast stays while marking: \(readout.label)")
+        app.buttons["finishRecording"].tap()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 5))
+        app.buttons["rewind"].tap()
+        XCTAssertTrue(app.staticTexts["원본 1쪽"].waitForExistence(timeout: 4))
+        XCTAssertTrue(readout.label.contains("남음"), "This turn is saved: \(readout.label)")
+        play.tap()
+        forward.tap()
+        XCTAssertTrue(app.staticTexts["원본 2쪽"].waitForExistence(timeout: 4))
+        play.tap()
+        XCTAssertTrue(readout.label.contains("기록 대기"), readout.label)
+        XCTAssertFalse(readout.label.contains("남음"), readout.label)
+
+        let paper = app.images["paper"], height = paper.frame.height
+        app.buttons["fullScreen"].tap()
+        XCTAssertTrue(forward.waitForNonExistence(timeout: 4))
+        paper.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["exitFull"].waitForExistence(timeout: 4))
+        app.buttons["exitFull"].tap()
+        XCTAssertTrue(forward.waitForExistence(timeout: 4), "The bar for marking comes back")
+        XCTAssertEqual(paper.frame.height, height, accuracy: 0.5)
+    }
+
+    /// The recording is silent and is not played. Only the choice of a bar is looked at.
+    func testAChosenBarAndItsOpenWheelSurviveTurningTheDevice() throws {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tab = folder.appending(path: "song.gp"), audio = folder.appending(path: "Practice.wav")
+        try TestTabs.song.write(to: tab)
+        try TestTabs.silence(seconds: 60).write(to: audio)
+        app.launchArguments = ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR", "-importRowLimit", "0"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = tab.path
+        app.launchEnvironment["TABTURN_TEST_AUDIO"] = audio.path
+        app.launch()
+        XCTAssertTrue(app.buttons["practiceMedia"].waitForExistence(timeout: 14))
+        app.buttons["practiceMedia"].tap()
+        let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).firstMatch
+        XCTAssertTrue(track.waitForExistence(timeout: 5))
+        track.tap()
+        let match = app.buttons["matchBar"], wheel = app.pickerWheels.firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        app.buttons["chooseBar"].tap()
+        XCTAssertTrue(wheel.waitForExistence(timeout: 4))
+        wheel.adjust(toPickerWheelValue: "10마디")
+        wait(for: [expectation(for: NSPredicate(format: "value == '10마디'"), evaluatedWith: wheel)], timeout: 6)
+        turn(.landscapeLeft)
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5), "The wheel stays open")
+        XCTAssertEqual(wheel.value as? String, "10마디")
+        turn(.portrait)
+        XCTAssertTrue(wheel.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(wheel.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(match.label, "10마디 시작")
+        turn(.landscapeLeft)
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        XCTAssertEqual(match.label, "10마디 시작", "Another bar would be marked instead")
+    }
+
+    private func turn(_ orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        let app = self.app
+        let turned = expectation(for: NSPredicate { _, _ in
+            MainActor.assumeIsolated { (app.frame.width > app.frame.height) == orientation.isLandscape }
+        }, evaluatedWith: app)
+        wait(for: [turned], timeout: 15)
+    }
+
+    func testSpeedMenuCanBeCancelledAndKeepsTheChosenSpeed() throws {
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        let rate = app.buttons["mediaRate"], cancel = app.buttons["취소"].firstMatch, slower = app.buttons["0.75배"].firstMatch
+        XCTAssertTrue(rate.waitForExistence(timeout: 5))
+        XCTAssertEqual(rate.value as? String, "1배")
+        rate.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 4))
+        XCTAssertTrue(slower.exists)
+        cancel.tap()
+        XCTAssertTrue(slower.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(rate.value as? String, "1배")
+        rate.tap()
+        XCTAssertTrue(slower.waitForExistence(timeout: 4))
+        slower.tap()
+        XCTAssertTrue(slower.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(rate.value as? String, "0.75배")
+    }
+
     /// Lists create their rows only after scrolling.
     private func reveal(_ element: XCUIElement) {
         for _ in 0..<12 where !element.exists || !element.isHittable { app.swipeUp(velocity: .slow) }

@@ -50,7 +50,7 @@ struct PlaybackPosition: View {
                 } else {
                     TrackDuration(session: session)
                 }
-            }.font(.caption.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.75)
+            }.font(.caption.bold().monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
             scrubber.controlSize(.small)
         }
     }
@@ -89,6 +89,8 @@ struct PlaybackPosition: View {
             }
         })
         .tint(Color.segnoGold)
+        // The system draws what is still to come almost in the colour of the panel.
+        .background { Capsule().fill(Color.segnoCream.opacity(0.36)).frame(height: 4) }
         .accessibilityLabel(localized("Playback position")).accessibilityIdentifier("mediaScrub")
     }
 }
@@ -108,7 +110,9 @@ struct ScreenReadout: View {
                 if session.page + 1 < pageCount || intro {
                     Text(timing.estimated ? localized("Screen ≈ %1$@", length) : localized("Screen %1$@", length))
                     Text("·").foregroundStyle(.secondary)
-                    Text(remaining == 0 && timing.waitingForTap ? localized("Awaiting tap") : countdown)
+                    // Following the marks, a forecast alone turns nothing. While marking it still helps.
+                    let waits = timing.waitingForTap && !intro && (session.followingSaved || remaining == 0)
+                    Text(waits ? localized("Awaiting tap") : countdown)
                         .fontWeight(.semibold).foregroundStyle(Color.segnoGold)
                 } else if session.followingSaved {
                     Text(localized("Last page")).fontWeight(.semibold).foregroundStyle(Color.segnoGold)
@@ -143,7 +147,9 @@ struct ElapsedTime: View {
     let scrub: Double?
 
     var body: some View {
-        Text((scrub ?? session.seconds).playbackTime).monospacedDigit().foregroundStyle(Color.segnoGold)
+        let time = scrub ?? session.seconds
+        Text(time.playbackTime).monospacedDigit().foregroundStyle(Color.segnoGold)
+            .accessibilityValue(localized("Elapsed time %1$@", time.spokenTime))
             .accessibilityIdentifier("mediaTime")
     }
 }
@@ -152,7 +158,25 @@ struct TrackDuration: View {
     let session: BackingSession
 
     var body: some View {
-        Text(session.clockLength > 0 ? session.clockLength.playbackTime : session.scoreOnly ? localized("Score only") : localized("Unknown length"))
-            .monospacedDigit().foregroundStyle(.secondary).accessibilityIdentifier("mediaDuration")
+        let length = session.clockLength, known = length > 0
+        // Without media the end is worked out from the marks. Only a tab knows it.
+        let estimated = session.scoreOnly && !session.isTab
+        let role = !session.scoreOnly ? localized("Track duration") : !known ? localized("Score only") :
+            estimated ? localized("Estimated end") : localized("Score length")
+        Text(known ? "/ " + (estimated ? localized("≈ %1$@", length.playbackTime) : length.playbackTime) :
+                session.scoreOnly ? localized("Score only") : localized("Unknown length"))
+            .monospacedDigit().foregroundStyle(.secondary)
+            .accessibilityLabel(role)
+            .accessibilityValue(known ? length.spokenTime : session.scoreOnly ? "" : localized("Unknown length"))
+            .accessibilityIdentifier("mediaDuration")
+    }
+}
+
+private extension Double {
+    /// Minutes and seconds as words. "0:09.8" alone doesn't say what it counts.
+    var spokenTime: String {
+        guard isFinite, self >= 0, self < 1_000_000_000 else { return "—" }
+        return Duration.seconds((self * 10).rounded() / 10)
+            .formatted(.units(allowed: [.minutes, .seconds], width: .wide, fractionalPart: .show(length: 1)))
     }
 }
