@@ -1441,6 +1441,42 @@
         }
       }
     },
+    "Bar %1$@": {
+      "comment": "Pages",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar %1$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@마디"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@小節"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compás %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compasso %1$@"
+          }
+        }
+      }
+    },
     "Bar %1$@ starts": {
       "comment": "BackingControls",
       "extractionState": "manual",

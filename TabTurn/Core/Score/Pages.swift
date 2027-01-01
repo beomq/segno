@@ -64,7 +64,8 @@ struct MusicPage: Identifiable {
             }
         }
         let range = phrases.map { $0.count == 1 ? "\($0.lowerBound)" : "\($0.lowerBound)–\($0.upperBound)" }.joined(separator: " → ")
-        return localized("Bars %1$@", range)
+        let single = phrases.count == 1 && phrases[0].count == 1
+        return single ? localized("Bar %1$@", range) : localized("Bars %1$@", range)
     }
 }
 
