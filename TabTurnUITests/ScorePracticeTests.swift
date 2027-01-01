@@ -691,4 +691,136 @@ final class ScorePracticeTests: XCTestCase {
         XCTAssertTrue(practice.waitForExistence(timeout: 4))
         XCTAssertFalse(app.webViews.firstMatch.exists)
     }
+
+    /// Imports one drawn sheet for each title and ends on the covers.
+    private func openShelf(_ titles: [String]) throws {
+        continueAfterFailure = false
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for title in titles {
+            let url = folder.appending(path: title + ".pdf")
+            try writeScore(to: url)
+            launchScore("ko", url: url)
+            app.terminate()
+        }
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = nil
+        app.launchArguments += ["-libraryCovers", "YES"]
+        app.launch()
+        XCTAssertTrue(shelfScores.firstMatch.waitForExistence(timeout: 14))
+        XCTAssertTrue(shelfScores.firstMatch.wait(for: \.isHittable, toEqual: true, timeout: 10))
+        XCTAssertEqual(shelfScores.count, titles.count)
+    }
+
+    private var shelfScores: XCUIElementQuery { app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open.'")) }
+
+    private func onShelf(_ title: String) -> XCUIElement {
+        shelfScores.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+    }
+
+    private func moreButton(of score: XCUIElement) -> XCUIElement { app.buttons["more." + score.identifier.dropFirst(5)] }
+
+    func testDeletingNamesHowManyScoresAreChosenInTheList() throws {
+        try openShelf(["Count A", "Count B"])
+        let first = onShelf("Count A"), second = onShelf("Count B")
+        moreButton(of: second).tap()
+        app.buttons["toggleFavorite"].tap()
+        app.buttons["selectScores"].tap()
+        let delete = app.buttons["deleteSelected"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertFalse(delete.isEnabled)
+        first.tap()
+        XCTAssertEqual(delete.label, "1개 삭제")
+        second.tap()
+        XCTAssertEqual(delete.label, "2개 삭제")
+        XCTAssertTrue(app.staticTexts["2개 선택"].exists)
+        func question() -> String {
+            delete.tap()
+            let alert = app.alerts.firstMatch
+            XCTAssertTrue(app.buttons["confirmDelete"].firstMatch.waitForExistence(timeout: 5))
+            let words = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: "\n")
+            alert.buttons["취소"].firstMatch.tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+            return words
+        }
+        let both = question()
+        XCTAssertTrue(both.contains("Count A") && both.contains("Count B"), both)
+
+        // A score that leaves the list is no longer chosen, also when the list comes back.
+        app.buttons["favoritesOnly"].tap()
+        XCTAssertTrue(first.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(delete.label, "1개 삭제")
+        XCTAssertTrue(app.staticTexts["1개 선택"].exists)
+        let filtered = question()
+        XCTAssertTrue(filtered.contains("Count B") && !filtered.contains("Count A"), filtered)
+        app.buttons["allScores"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertFalse(first.isSelected)
+        XCTAssertTrue(second.isSelected)
+        let last = question()
+        XCTAssertTrue(last.contains("Count B") && !last.contains("Count A"), last)
+        XCTAssertTrue(first.waitForExistence(timeout: 5) && second.exists)
+        XCTAssertFalse(app.images["paper"].exists)
+    }
+
+    func testACoverAndItsMenuAreSeparateAndSayWhichScore() throws {
+        try openShelf(["Twin", "Twin"])
+        let score = onShelf("Twin (1/2)")
+        XCTAssertTrue(onShelf("Twin (2/2)").exists)
+        let more = moreButton(of: score)
+        XCTAssertEqual(more.label, "Twin (1/2), 악보 더보기")
+        let menu = more.frame
+        func tap(_ x: CGFloat, _ y: CGFloat) {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).tap()
+        }
+        tap(menu.minX - 4, menu.midY)
+        XCTAssertFalse(app.images["paper"].waitForExistence(timeout: 1))
+        XCTAssertFalse(app.buttons["toggleFavorite"].exists)
+        tap(menu.minX + 2, menu.midY)
+        XCTAssertTrue(app.buttons["toggleFavorite"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["Twin (1/2)"].firstMatch.exists)
+        tap(app.frame.midX, 90)
+        XCTAssertTrue(app.buttons["toggleFavorite"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.images["paper"].exists)
+        tap(menu.minX - 10, menu.midY)
+        XCTAssertTrue(app.images["paper"].waitForExistence(timeout: 10))
+    }
+
+    func testEveryCornerOfTheClearButtonClearsTheSearch() throws {
+        try openShelf(["Corner A"])
+        let field = app.textFields["scoreSearch"], clear = app.buttons["clearSearch"]
+        for (right, bottom) in [(false, false), (true, false), (false, true), (true, true)] {
+            field.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            field.typeText("zz")
+            XCTAssertTrue(onShelf("Corner A").waitForNonExistence(timeout: 5))
+            XCTAssertTrue(clear.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            let box = clear.frame
+            XCTAssertGreaterThanOrEqual(min(box.width, box.height), 43.9)
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: right ? box.maxX - 3 : box.minX + 3, dy: bottom ? box.maxY - 3 : box.minY + 3)).tap()
+            XCTAssertTrue(clear.waitForNonExistence(timeout: 5), "right \(right) bottom \(bottom)")
+            XCTAssertTrue(onShelf("Corner A").waitForExistence(timeout: 5))
+            XCTAssertNotEqual(field.value as? String, "zz")
+        }
+    }
+
+    func testTheWholeSearchBoxStartsTypingAndNoResultOffersAWayOut() throws {
+        try openShelf(["Search A"])
+        let field = app.textFields["scoreSearch"]
+        XCTAssertEqual(field.label, "악보 검색")
+        // The box is 44 points high around its symbol. This is 3 points inside its upper edge.
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: field.frame.midX, dy: app.images["magnifyingglass"].frame.midY - 19)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        field.typeText("zzzz")
+        XCTAssertEqual(field.label, "악보 검색")
+        XCTAssertEqual(field.value as? String, "zzzz")
+        let all = app.buttons["전체 악보 보기"]
+        XCTAssertTrue(all.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(all.frame.height, 48)
+        all.tap()
+        XCTAssertTrue(onShelf("Search A").waitForExistence(timeout: 5))
+        XCTAssertNotEqual(field.value as? String, "zzzz")
+    }
 }
