@@ -201,7 +201,7 @@ final class Repertoire {
         guard selection == nil, !loading else { return }
         operation = localized("Loading scores")
         listFailure = nil
-        defer { operation = nil; hasReadShelf = true }
+        defer { operation = nil; resumeWaitingFiles(); hasReadShelf = true }
         do {
             scores = try await ScoreLibrary.shared.list()
             #if DEBUG && targetEnvironment(simulator)
@@ -235,25 +235,63 @@ final class Repertoire {
     /// Files other apps have handed over, in the order they came.
     private var received: [URL] = []
     private var hasReadShelf = false
+    /// Those of them that an earlier launch had left behind.
+    private var leftBehind = Set<URL>()
+    /// Names of the copies some window waits for or imports. Another window leaves them alone.
+    private static var claimed = Set<String>()
+    private static let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+    private static let secondTry = URL.temporaryDirectory.appending(path: "SecondTry", directoryHint: .isDirectory)
     /// They wait for the shelf to be read and for whatever is being edited or asked.
     var canTakeFile: Bool { !received.isEmpty && hasReadShelf && isReading && !choosingPart }
 
     func receive(_ url: URL) {
-        guard url.isFileURL else { return }
+        guard url.isFileURL, !Self.isHandedOver(url) || Self.claimed.insert(url.lastPathComponent).inserted else { return }
         received.append(url)
         takeNextFile()
     }
 
+    /// The app may end while files wait or while one is read. They get one more try,
+    /// so that a file which ends the app cannot do it at every launch.
+    private func resumeWaitingFiles() {
+        func files(in folder: URL) -> [URL] {
+            func date(_ url: URL) -> Date { (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast }
+            let found = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])
+            return (found ?? []).filter { !Self.claimed.contains($0.lastPathComponent) }.sorted { date($0) < date($1) }
+        }
+        for url in files(in: Self.secondTry) {
+            try? FileManager.default.removeItem(at: url)
+            let isTab = TabFile.extensions.contains(url.pathExtension.lowercased())
+            error = isTab ? TabFileError.unreadable.localizedDescription : ScoreLibraryError.invalidPDF.localizedDescription
+        }
+        let waiting = files(in: Self.inbox)
+        Self.claimed.formUnion(waiting.map(\.lastPathComponent))
+        leftBehind.formUnion(waiting)
+        received = waiting + received
+    }
+
     /// iOS puts copies from other apps into this folder of the app.
     static func isHandedOver(_ url: URL) -> Bool {
-        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
-        return url.deletingLastPathComponent().resolvingSymlinksInPath().path == inbox.resolvingSymlinksInPath().path
+        isIn(inbox, url)
+    }
+
+    private static func isIn(_ folder: URL, _ url: URL) -> Bool {
+        url.deletingLastPathComponent().resolvingSymlinksInPath().path == folder.resolvingSymlinksInPath().path
     }
 
     func takeNextFile() {
         guard canTakeFile else { return }
         backing?.pause()
-        add(received.removeFirst())
+        let url = received.removeFirst()
+        guard leftBehind.remove(url) != nil else { add(url); return }
+        let moved = Self.secondTry.appending(path: url.lastPathComponent)
+        do {
+            try FileManager.default.createDirectory(at: Self.secondTry, withIntermediateDirectories: true)
+            try FileManager.default.moveItem(at: url, to: moved)
+            add(moved)
+        } catch {
+            Self.claimed.remove(url.lastPathComponent)
+            self.error = error.localizedDescription
+        }
     }
 
     func add(_ url: URL, copyOf original: SavedScore? = nil, openAfterImport: Bool = true) {
@@ -264,7 +302,10 @@ final class Repertoire {
             defer {
                 operation = nil
                 // The library has its own copy now. A file one has picked is never touched.
-                if Self.isHandedOver(url) { try? FileManager.default.removeItem(at: url) }
+                if Self.isHandedOver(url) || Self.isIn(Self.secondTry, url) {
+                    try? FileManager.default.removeItem(at: url)
+                    Self.claimed.remove(url.lastPathComponent)
+                }
                 takeNextFile()
             }
             do {
