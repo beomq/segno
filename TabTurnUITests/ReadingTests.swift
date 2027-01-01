@@ -60,7 +60,7 @@ final class ReadingTests: XCTestCase {
             XCTAssertTrue(guide.waitForExistence(timeout: 6))
             let rights = app.descendants(matching: .any)["scoreRightsNotice"].firstMatch
             XCTAssertTrue(rights.waitForExistence(timeout: 3))
-            XCTAssertTrue(rights.label.contains("개발자에게 보내거나 모델 학습에 쓰지 않습니다"))
+            XCTAssertTrue(rights.label.contains("개발자에게 보내거나 모델 학습에 쓰지 않아요"))
             XCTAssertTrue(app.descendants(matching: .any)["scanReviewNotice"].exists)
             guide.tap()
             XCTAssertTrue(app.buttons["editorHelp"].waitForExistence(timeout: 5))

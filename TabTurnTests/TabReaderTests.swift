@@ -955,7 +955,7 @@ final class TabReaderTests: XCTestCase {
         try Data("PK broken".utf8).write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
         do { _ = try await ScoreLibrary.shared.importTab(from: url); XCTFail("read") }
-        catch { XCTAssertEqual(error.localizedDescription, "이 기타 프로 파일은 손상되었거나 읽을 수 없습니다.") }
+        catch { XCTAssertEqual(error.localizedDescription, "이 기타 프로 파일은 손상되었거나 읽을 수 없어요.") }
         XCTAssertEqual(stored(), before)
     }
 }
