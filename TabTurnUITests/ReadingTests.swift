@@ -1831,6 +1831,130 @@ final class ReadingTests: XCTestCase {
         XCTAssertFalse(app.buttons["previous"].isEnabled)
     }
 
+    /// Draws a score of four numbered pages, imports it and leaves it open.
+    private func openDrawnScore(_ title: String) throws {
+        let pdf = FileManager.default.temporaryDirectory.appending(path: title + ".pdf")
+        defer { try? FileManager.default.removeItem(at: pdf) }
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 400, height: 480)).writePDF(to: pdf) { context in
+            for n in 1...4 {
+                context.beginPage()
+                ("\(n)" as NSString).draw(at: CGPoint(x: 24, y: 155), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 64)])
+                for i in 0..<n { context.cgContext.fill(CGRect(x: 25 + i * 38, y: 264, width: 23, height: 23)) }
+            }
+        }
+        app.terminate()
+        app.launchArguments = ["-editorGuideSeen", "YES", "-scanNoticeSeen", "YES", "-importRowLimit", "1", "-remoteBindings", "{}"]
+        app.launchEnvironment["TABTURN_TEST_OPEN_PDF"] = pdf.path
+        app.launch()
+        XCTAssertTrue(app.images["paper"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["songs"].wait(for: \.isEnabled, toEqual: true, timeout: 10))
+    }
+
+    /// The open score has no identifier in the menu. Choosing it only closes the menu.
+    private func closeSongMenu(_ title: String) {
+        app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch.tap()
+        XCTAssertTrue(app.buttons["editScore"].waitForNonExistence(timeout: 5))
+    }
+
+    private func openRemoteMenu() {
+        app.buttons["settings"].tap()
+        let row = app.buttons["binding.right"]
+        XCTAssertTrue(app.buttons["done"].waitForExistence(timeout: 5))
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        row.tap()
+        XCTAssertTrue(app.buttons["action.다음 쪽"].waitForExistence(timeout: 5))
+    }
+
+    func testMenusBringNoKeyboardWhileTheSearchFieldStillDoes() throws {
+        try openDrawnScore("Menu score")
+        let keyboard = app.keyboards.firstMatch
+        app.buttons["songs"].tap()
+        XCTAssertTrue(app.buttons["editScore"].waitForExistence(timeout: 5))
+        XCTAssertFalse(keyboard.waitForExistence(timeout: 3), "song menu")
+        closeSongMenu("Menu score")
+        app.buttons["libraryBack"].tap()
+        let more = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'more.'")).firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.tap()
+        XCTAssertTrue(app.buttons["renameScore"].waitForExistence(timeout: 5))
+        XCTAssertFalse(keyboard.waitForExistence(timeout: 3), "library menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)).tap()
+        XCTAssertTrue(app.buttons["renameScore"].waitForNonExistence(timeout: 5))
+        openRemoteMenu()
+        XCTAssertFalse(keyboard.waitForExistence(timeout: 3), "settings menu")
+        app.buttons["action.다음 쪽"].tap()
+        app.buttons["done"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForNonExistence(timeout: 5))
+        app.textFields["scoreSearch"].tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+    }
+
+    func testPedalKeepsTurningAfterMenusSettingsAndAnotherScore() throws {
+        try openDrawnScore("First pedal")
+        try openDrawnScore("Second pedal")
+        func press(_ key: XCUIKeyboardKey, to page: Int, _ when: String) {
+            app.typeKey(key, modifierFlags: [])
+            let text = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(page) / ")).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 3), "\(when): \(app.images["paper"].label)")
+        }
+        press(.rightArrow, to: 2, "opened")
+        app.buttons["songs"].tap()
+        XCTAssertTrue(app.buttons["editScore"].waitForExistence(timeout: 5))
+        closeSongMenu("Second pedal")
+        press(.rightArrow, to: 3, "after the menu")
+        openRemoteMenu()
+        app.buttons["action.이전 쪽"].tap()
+        app.buttons["done"].tap()
+        XCTAssertTrue(app.buttons["done"].waitForNonExistence(timeout: 5))
+        press(.rightArrow, to: 2, "after settings, with another action")
+        press(.space, to: 3, "after settings")
+        app.buttons["layout"].tap()
+        app.buttons["cancelLayout"].firstMatch.tap()
+        press(.leftArrow, to: 2, "after the layout panel")
+        app.buttons["songs"].tap()
+        let other = app.buttons.matching(NSPredicate(format: "label == %@", "First pedal")).firstMatch
+        XCTAssertTrue(other.waitForExistence(timeout: 5))
+        other.tap()
+        XCTAssertTrue(app.buttons["songs"].wait(for: \.label, toEqual: "곡 바꾸기, First pedal", timeout: 5))
+        press(.space, to: 2, "in another score")
+        openRemoteMenu()
+        app.buttons["action.다음 쪽"].tap()
+        app.buttons["done"].tap()
+    }
+
+    func testPedalTurnsAfterTheSpeedIsClosedAndTheDeviceIsTurned() throws {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        try openDrawnScore("Turned pedal")
+        func turnsOn(_ when: String) {
+            // The number of screens depends on the way the device is held.
+            let place = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "[0-9]+ / [0-9]+쪽")).firstMatch
+            XCTAssertTrue(place.waitForExistence(timeout: 5), when)
+            let before = Int(place.label.prefix { $0.isNumber }) ?? 0
+            app.typeKey(.rightArrow, modifierFlags: [])
+            let after = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(before + 1) / ")).firstMatch
+            XCTAssertTrue(after.waitForExistence(timeout: 3), "\(when): \(app.images["paper"].label)")
+        }
+        app.buttons["backing"].tap()
+        XCTAssertTrue(app.buttons["useScore"].waitForExistence(timeout: 5))
+        app.buttons["useScore"].tap()
+        XCTAssertTrue(app.buttons["mediaRate"].waitForExistence(timeout: 5))
+        app.buttons["mediaRate"].tap()
+        let speed = app.buttons["0.75배"].firstMatch
+        XCTAssertTrue(speed.waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(speed.waitForNonExistence(timeout: 5))
+        turnsOn("after closing the speed")
+        for orientation in [UIDeviceOrientation.landscapeLeft, .portrait] {
+            XCUIDevice.shared.orientation = orientation
+            let app = self.app
+            let turned = expectation(for: NSPredicate { _, _ in
+                MainActor.assumeIsolated { (app.frame.width > app.frame.height) == orientation.isLandscape }
+            }, evaluatedWith: app)
+            wait(for: [turned], timeout: 10)
+            turnsOn(orientation.isLandscape ? "in landscape" : "back in portrait")
+        }
+    }
+
     func testZoomedPanningDoesNotTurnButPedalResetsZoom() {
         openReader()
         let paper = app.images["paper"]

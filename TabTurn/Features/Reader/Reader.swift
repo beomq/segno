@@ -26,7 +26,6 @@ struct Reader: View {
     @Environment(\.dismiss) private var dismiss
     private let previewing: Bool
     private let launching: Bool
-    @FocusState private var reading: Bool
 
     init(book: Repertoire = Repertoire(), launching: Bool = false) {
         previewing = false
@@ -143,7 +142,7 @@ struct Reader: View {
         .overlay {
             if let operation = book.operation { ProgressView(operation).padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) }
         }
-        .fullScreenCover(item: $book.editor, onDismiss: { reading = true }) { score in
+        .fullScreenCover(item: $book.editor) { score in
             ScoreEditor(score: score, onSave: book.save)
         }
         .alert(localized("Can’t process score"), isPresented: Binding(
@@ -155,7 +154,6 @@ struct Reader: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .onChange(of: available) { _, active in
             if !active { book.backing?.pause() }
-            reading = active
         }
         .onChange(of: preventSleep, initial: true) { _, keep in UIApplication.shared.isIdleTimerDisabled = keep }
         .onChange(of: listenToVolume, initial: true) { _, enabled in volume.listen(enabled) }
@@ -169,7 +167,7 @@ struct Reader: View {
             case .layout: openPanel()
             case .backing: choosingBacking = true
             case .timing: showingTiming = true
-            case nil: reading = true
+            case nil: break
             }
             nextSetting = nil
         }) {
@@ -179,7 +177,6 @@ struct Reader: View {
             }
         }
         .fullScreenCover(isPresented: $choosingBacking, onDismiss: {
-            reading = true
             Task { await book.refreshBackingLabel() }
         }) {
             if let session = book.backing {
@@ -283,7 +280,6 @@ struct Reader: View {
             if let savedPart { book.play(savedPart) }
         }
         savedDisplay = nil
-        reading = true
     }
 
     private func exitFull() {
@@ -449,17 +445,10 @@ struct Reader: View {
                 else { book.showLibrary() }
             }
             .accessibilityAction(named: localized("Score layout")) { if book.backing?.video == nil { openPanel() } }
-            .focusable()
-            .focusEffectDisabled()
-            .focused($reading)
-            .onAppear { reading = true }
-            .onKeyPress(phases: .down) { key in
-                guard available, savedDisplay == nil,
-                      key.modifiers.intersection([.command, .control, .option, .shift]).isEmpty,
-                      let button = RemoteButton.keyboard(key.key),
-                      book.perform(bindings[button], size: size)
-                else { return .ignored }
-                return .handled
+            .background {
+                PedalKeys(listening: available) { button in
+                    available && savedDisplay == nil && book.perform(bindings[button], size: size)
+                }
             }
             .onReceive(volume.events) { button in
                 guard listenToVolume, savedDisplay == nil else { return }
@@ -641,6 +630,140 @@ private struct FullScreenTurnBar: View {
             .accessibilityLabel(localized("Time until next page"))
             .accessibilityValue(localized("%1$@s left", Int(ceil(progress.secondsLeft))))
             .allowsHitTesting(false)
+        }
+    }
+}
+
+/// Takes the keys of a pedal or a hardware keyboard while a score is open.
+/// SwiftUI's own focus would give them to the view of the whole app. iOS then shows its keyboard
+/// whenever a menu opens, and goes on doing so in the library after the score is closed.
+struct PedalKeys: UIViewRepresentable {
+    let listening: Bool
+    let press: (RemoteButton) -> Bool
+
+    func makeUIView(context: Context) -> KeyView { KeyView() }
+
+    func updateUIView(_ view: KeyView, context: Context) {
+        view.press = press
+        view.listening = listening
+        view.follow()
+    }
+
+    final class KeyView: UIView {
+        var press: (RemoteButton) -> Bool = { _ in false }
+        var listening = false
+        /// Nothing is typed here, so this stands where the keyboard would be.
+        private let noKeyboard = UIView()
+        private var taking: Task<Void, Never>?
+        /// Presses that were taken and have not ended.
+        private var held: Set<UIPress> = []
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            // The iPad would otherwise show its bar of shortcuts and leave less room for the paper.
+            inputAssistantItem.leadingBarButtonGroups = []
+            inputAssistantItem.trailingBarButtonGroups = []
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { nil }
+
+        override var canBecomeFirstResponder: Bool { true }
+        override var inputView: UIView? { noKeyboard }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            follow()
+        }
+
+        @discardableResult override func resignFirstResponder() -> Bool {
+            let gone = super.resignFirstResponder()
+            if gone {
+                // Another view hears of their release.
+                held = []
+                if listening { follow() }
+            }
+            return gone
+        }
+
+        /// Tries until the keys are where they belong. A dialog closes and a refusal ends without a word to this view.
+        func follow() {
+            taking?.cancel()
+            // Not in the middle of an update by SwiftUI.
+            taking = Task { [weak self] in
+                while !Task.isCancelled, self?.settled() == false {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
+        }
+
+        /// Takes or leaves the keys. False means that they are still to be taken.
+        func settled() -> Bool {
+            guard window != nil, listening != isFirstResponder else { return true }
+            guard listening else {
+                resignFirstResponder()
+                return true
+            }
+            return !covered && becomeFirstResponder()
+        }
+
+        /// Whether a dialog, a menu or a panel is in front. The keys are not taken from it.
+        /// One that is on its way out no longer counts, so that the pedal is back at once.
+        private var covered: Bool {
+            var link = next
+            while let responder = link, !(responder is UIViewController) { link = responder.next }
+            guard let front = (link as? UIViewController)?.presentedViewController else { return false }
+            return !front.isBeingDismissed
+        }
+
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let others = presses.filter { !take($0) }
+            if !others.isEmpty { super.pressesBegan(others, with: event) }
+        }
+
+        override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let others = released(presses)
+            if !others.isEmpty { super.pressesEnded(others, with: event) }
+        }
+
+        override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let others = released(presses)
+            if !others.isEmpty { super.pressesCancelled(others, with: event) }
+        }
+
+        /// A press turns once, however long it lasts and however often it is reported meanwhile.
+        private func take(_ item: UIPress) -> Bool {
+            if held.contains(item) { return true }
+            guard let key = item.key else { return false }
+            // The end of an earlier press is lost when a pedal is disconnected while it is down.
+            held = held.filter { $0.key?.keyCode != key.keyCode }
+            guard let button = Self.button(for: key.keyCode, modifiers: key.modifierFlags) else { return false }
+            // Return and Space answer what is in front. The music goes on behind it, and so do the other keys.
+            if covered, button == .enter || button == .space { return false }
+            guard press(button) else { return false }
+            held.insert(item)
+            return true
+        }
+
+        /// The presses whose beginning went to someone else, and whose end does too.
+        private func released(_ presses: Set<UIPress>) -> Set<UIPress> {
+            presses.filter { held.remove($0) == nil }
+        }
+
+        static func button(for code: UIKeyboardHIDUsage, modifiers: UIKeyModifierFlags) -> RemoteButton? {
+            guard modifiers.isDisjoint(with: [.command, .control, .alternate, .shift]) else { return nil }
+            let key: KeyEquivalent? = switch code {
+            case .keyboardRightArrow: .rightArrow
+            case .keyboardLeftArrow: .leftArrow
+            case .keyboardDownArrow: .downArrow
+            case .keyboardUpArrow: .upArrow
+            case .keyboardPageDown: .pageDown
+            case .keyboardPageUp: .pageUp
+            case .keyboardSpacebar: .space
+            case .keyboardReturnOrEnter, .keypadEnter: .return
+            default: nil
+            }
+            return key.flatMap(RemoteButton.keyboard)
         }
     }
 }
