@@ -9,6 +9,7 @@ struct RemoteSettings: View {
     @AppStorage("keepScoreAwake") private var keepAwake = false
     @AppStorage("importRowLimit") private var importRowLimit = 0
     @AppStorage("paperTone") private var paperTone = PaperTone.light
+    @State private var confirmingReset = false
 
     var body: some View {
         NavigationStack {
@@ -83,15 +84,17 @@ struct RemoteSettings: View {
             .navigationBarTitleDisplayMode(.inline)
             .persistentSheetActions()
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button(localized("Reset buttons")) { bindings.reset() }
-                        .accessibilityLabel(localized("Restore default remote control buttons"))
-                        .accessibilityIdentifier("reset")
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(localized("Done")) { dismiss() }
                         .accessibilityIdentifier("done")
                 }
+            }
+            .alert(localized("Restore default remote control buttons?"), isPresented: $confirmingReset) {
+                Button(localized("Reset"), role: .destructive) { bindings.reset() }
+                Button(localized("Cancel"), role: .cancel) {}
+                    .keyboardShortcut(.defaultAction)
+            } message: {
+                Text(localized("Your key and volume button choices return to the defaults, and turning pages with volume buttons is turned off."))
             }
         }
     }
@@ -133,6 +136,11 @@ struct RemoteSettings: View {
             Text(localized("Volume buttons (optional)"))
         } footer: {
             Text(localized("While a YouTube video is open, the buttons only adjust volume. With a score or audio file, enabling this option changes the volume as you turn pages."))
+        }
+        Section {
+            Button(localized("Restore default remote control buttons"), role: .destructive) { confirmingReset = true }
+                .disabled(!bindings.isChanged)
+                .accessibilityIdentifier("reset")
         }
     }
 

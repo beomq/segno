@@ -86,6 +86,16 @@ struct RecordingMethodSection: View {
     }
 }
 
+extension BackingTrack {
+    /// How many of the player's own marks clearing removes. The end of the first line counts once, estimates never.
+    var recordedMarks: Int {
+        if usesLegacyTiming { return cues.count }
+        guard let rowTiming else { return 0 }
+        let firstLineOnly = rowTiming.times[1] == nil && rowTiming.guide?.firstEnd != nil
+        return rowTiming.times.count + (firstLineOnly ? 1 : 0)
+    }
+}
+
 struct TimingEditor: View {
     let session: BackingSession
     @State private var track: BackingTrack
@@ -176,7 +186,21 @@ struct TimingEditor: View {
             .alert(localized("Check timing"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button(localized("OK"), role: .cancel) {}
             } message: { Text(error ?? "") }
+            .alert(localized("Clear the marks for “%1$@” (%2$@)?", session.score.title, track.recordedMarks), isPresented: $reset) {
+                Button(localized("Clear"), role: .destructive) {
+                    if legacy { track.cues = [] }
+                    else { track.rowTiming?.reset() }
+                }
+                Button(localized("Cancel"), role: .cancel) {}
+                    .keyboardShortcut(.defaultAction)
+            } message: { Text(resetMessage) }
         }
+    }
+
+    private var resetMessage: String {
+        if legacy { return localized("Only marks for the previous layout are cleared. Nothing changes until you tap Save.") }
+        let effect = localized("Nothing changes until you tap Save. If iCloud sync is on, they’re also cleared on your other devices.")
+        return start > 0 ? localized("The start time of the first line is cleared too.") + "\n" + effect : effect
     }
 
     private func shift(to seconds: Double) {
@@ -227,12 +251,6 @@ struct TimingEditor: View {
             if legacy ? !track.cues.isEmpty : track.hasRecordedTiming {
                 Button(localized("Clear all marks"), role: .destructive) { reset = true }
                     .accessibilityIdentifier("resetTiming")
-                    .confirmationDialog(localized("Clear all turn times for this score?"), isPresented: $reset) {
-                        Button(localized("Clear"), role: .destructive) {
-                            if legacy { track.cues = [] }
-                            else { track.rowTiming?.reset() }
-                        }
-                    }
             }
         }
     }

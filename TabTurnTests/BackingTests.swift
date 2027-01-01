@@ -1249,6 +1249,26 @@ final class BackingTests: XCTestCase {
         XCTAssertNil(PlaybackTimeline(timing).time(for: 1))
     }
 
+    func testClearingCountsEveryHandMadeMarkOnceWithoutEstimates() throws {
+        let score = try timingScore()
+        var track = BackingTrack(name: "기록", source: .score)
+        XCTAssertEqual(track.recordedMarks, 0)
+        var timing = RowTiming(score: score)
+        try timing.setFirstLine(start: 2, end: 10, score: score)
+        track.rowTiming = timing
+        XCTAssertEqual(track.recordedMarks, 1, "The other lines are only estimated")
+        try track.rowTiming?.mark(visit: 4, at: 40)
+        XCTAssertEqual(track.recordedMarks, 2)
+        try track.rowTiming?.mark(visit: 1, at: 11)
+        XCTAssertEqual(track.recordedMarks, 2, "A corrected end of the first line is the same mark")
+        track.cues = [3, 6, 9]
+        track.prefersLegacyTiming = true
+        XCTAssertEqual(track.recordedMarks, 3, "Only the layout in use is cleared")
+        track.prefersLegacyTiming = false
+        track.rowTiming?.reset()
+        XCTAssertEqual(track.recordedMarks, 0)
+    }
+
     func testEditingAnEstimateRecomputesTheDraftOnlyUntilSaved() throws {
         let score = try timingScore()
         var track = BackingTrack(name: "보정", source: .youtube("M7lc1UVf-VE"))

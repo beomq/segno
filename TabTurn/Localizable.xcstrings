@@ -2917,42 +2917,6 @@
         }
       }
     },
-    "Clear all turn times for this score?": {
-      "comment": "TimingEditor",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear all turn times for this score?"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 악보의 넘김 시각을 모두 지울까요?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この楽譜の譜めくりの記録をすべて消去しますか？"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Borrar todas las marcas de esta partitura?"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apagar todas as marcas desta partitura?"
-          }
-        }
-      }
-    },
     "Clear matched bars": {
       "comment": "BackingControls",
       "extractionState": "manual",
@@ -3057,6 +3021,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Limpar texto da busca"
+          }
+        }
+      }
+    },
+    "Clear the marks for “%1$@” (%2$@)?": {
+      "comment": "TimingEditor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear the marks for “%1$@” (%2$@)?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘%1$@’의 넘김 기록 %2$@개를 지울까요?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」の譜めくり記録%2$@件を消去しますか？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Borrar las marcas de «%1$@» (%2$@)?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar as marcas de “%1$@” (%2$@)?"
           }
         }
       }
@@ -10369,6 +10369,42 @@
         }
       }
     },
+    "Nothing changes until you tap Save. If iCloud sync is on, they’re also cleared on your other devices.": {
+      "comment": "TimingEditor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing changes until you tap Save. If iCloud sync is on, they’re also cleared on your other devices."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‘저장’을 눌러야 반영돼요. iCloud 동기화를 켰다면 다른 기기에서도 지워져요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「保存」を押すまで反映されません。iCloud 同期がオンの場合は、ほかのデバイスからも消去されます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cambia nada hasta que toques «Guardar». Si la sincronización con iCloud está activada, también se borran en tus otros dispositivos."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada muda até você tocar em “Salvar”. Com a sincronização do iCloud ativada, elas também são apagadas nos outros aparelhos."
+          }
+        }
+      }
+    },
     "OK": {
       "comment": "BackingPicker, PracticeCopyView, ScoreEditor, TabTurnApp, TimingEditor, YouTubeSearch",
       "extractionState": "manual",
@@ -10581,6 +10617,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importe apenas partituras que você tenha direito de usar.\nO desenvolvedor não recebe suas partituras nem seus áudios."
+          }
+        }
+      }
+    },
+    "Only marks for the previous layout are cleared. Nothing changes until you tap Save.": {
+      "comment": "TimingEditor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only marks for the previous layout are cleared. Nothing changes until you tap Save."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 배치의 기록만 지워요. ‘저장’을 눌러야 반영돼요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前の配置の記録だけを消去します。「保存」を押すまで反映されません。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se borran las marcas de la vista anterior. No cambia nada hasta que toques «Guardar»."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só as marcas do layout anterior são apagadas. Nada muda até você tocar em “Salvar”."
           }
         }
       }
@@ -12673,26 +12745,26 @@
         }
       }
     },
-    "Reset buttons": {
+    "Reset": {
       "comment": "RemoteSettings",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset buttons"
+            "value": "Reset"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "버튼 초기화"
+            "value": "초기화"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ボタンを初期化"
+            "value": "初期化"
           }
         },
         "es": {
@@ -12849,6 +12921,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurar os botões do controle remoto"
+          }
+        }
+      }
+    },
+    "Restore default remote control buttons?": {
+      "comment": "RemoteSettings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore default remote control buttons?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리모컨 버튼을 기본값으로 되돌릴까요?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リモコンのボタン設定を初期値に戻しますか？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restablecer los botones del mando?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar os botões do controle remoto?"
           }
         }
       }
@@ -16669,6 +16777,42 @@
         }
       }
     },
+    "The open video closes. Page turns saved with your scores are kept.": {
+      "comment": "RightsNotice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The open video closes. Page turns saved with your scores are kept."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "열린 영상이 닫혀요. 악보의 넘김 기록은 남아요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開いている動画が閉じます。楽譜の譜めくり記録は残ります。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se cierra el vídeo abierto. Las marcas guardadas con tus partituras se conservan."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O vídeo aberto é fechado. As viradas salvas nas partituras são mantidas."
+          }
+        }
+      }
+    },
     "The same PDF appears more than once. Tap the score to match on both devices. Other timings stay in separate copies.": {
       "comment": "Reader",
       "extractionState": "manual",
@@ -16881,6 +17025,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "A segunda linha começa depois do fim da faixa. Confira o início e o andamento."
+          }
+        }
+      }
+    },
+    "The start time of the first line is cleared too.": {
+      "comment": "TimingEditor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The start time of the first line is cleared too."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 줄 시작 시각도 함께 지워져요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1段目の開始時刻も消去されます。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También se borra el inicio de la primera línea."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O início da primeira linha também é apagado."
           }
         }
       }
@@ -19189,6 +19369,42 @@
         }
       }
     },
+    "Withdraw": {
+      "comment": "RightsNotice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Withdraw"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "동의 철회"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意を取り消す"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revogar"
+          }
+        }
+      }
+    },
     "Withdraw YouTube consent": {
       "comment": "RightsNotice",
       "extractionState": "manual",
@@ -19221,6 +19437,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revogar consentimento para o YouTube"
+          }
+        }
+      }
+    },
+    "Withdraw YouTube consent?": {
+      "comment": "RightsNotice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Withdraw YouTube consent?"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube 이용 동의를 철회할까요?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube の利用同意を取り消しますか？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Retirar el consentimiento para YouTube?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revogar o consentimento para o YouTube?"
           }
         }
       }
@@ -19293,6 +19545,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Você pode marcar as viradas sem vídeo nem áudio. Os tempos ficam salvos nesta partitura."
+          }
+        }
+      }
+    },
+    "You withdrew your YouTube consent.": {
+      "comment": "RightsNotice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You withdrew your YouTube consent."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube 이용 동의를 철회했어요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube の利用同意を取り消しました。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has retirado el consentimiento para YouTube."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você revogou o consentimento para o YouTube."
           }
         }
       }
@@ -19545,6 +19833,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seus PDFs e arquivos de áudio não são enviados ao YouTube. Mesmo sem aceitar, você pode usar partituras e áudios do dispositivo."
+          }
+        }
+      }
+    },
+    "Your key and volume button choices return to the defaults, and turning pages with volume buttons is turned off.": {
+      "comment": "RemoteSettings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your key and volume button choices return to the defaults, and turning pages with volume buttons is turned off."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지정한 키와 볼륨 버튼이 기본값으로 돌아가고, 음량 변화로 넘기기가 꺼져요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーと音量ボタンの割り当てが初期値に戻り、音量ボタンでのページめくりがオフになります。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las teclas y los botones de volumen vuelven a sus valores predeterminados y se desactiva pasar página con el volumen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As teclas e os botões de volume voltam ao padrão, e virar páginas com o volume é desativado."
           }
         }
       }
