@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import UIKit
 
 @MainActor @Observable
 final class BackingSession {
@@ -11,6 +12,7 @@ final class BackingSession {
     /// The bars of a tab on the clock that runs now. Nil while a recording has not been matched to them.
     private(set) var clock: TabClock?
     private let now: () -> ContinuousClock.Instant
+    private let writer: UUID
     private(set) var tracks: [BackingTrack] = []
     private(set) var lastTrackID: UUID?
     private(set) var scoreTiming: ScoreTiming?
@@ -109,11 +111,13 @@ final class BackingSession {
     @ObservationIgnored private var videoSample: (instant: ContinuousClock.Instant, seconds: Double)?
 
     /// `recounted` says that the bars of a tab were stored in another order than its file gives now.
-    init(score: SavedScore, preview: Bool = false, clock: TabClock? = nil, recounted: Bool = false, now: @escaping () -> ContinuousClock.Instant = { .now }) {
+    init(score: SavedScore, preview: Bool = false, clock: TabClock? = nil, recounted: Bool = false,
+         device: UUID? = UIDevice.current.identifierForVendor, now: @escaping () -> ContinuousClock.Instant = { .now }) {
         store = BackingStore(score: score)
         self.score = score
         fileClock = clock
         self.now = now
+        writer = TurnHistory.writer(for: score.id, on: device)
         hasPrintedTempo = score.arrangement != nil ||
             (score.printedMeter != .unsupported && score.printedTempo?.isValid == true &&
              AutomaticTiming.measures(in: score) != nil)
@@ -660,7 +664,7 @@ final class BackingSession {
         guard !timingLoadFailed else { throw ScoreTimingError.unreadable }
         guard track.id == active?.id, track.matches(score) else { throw BackingError.stale }
         let next = ScoreTiming(track, rate: scoreTiming?.practiceRate ?? 1,
-                               continuing: scoreTiming, writer: score.id)
+                               continuing: scoreTiming, writer: writer)
         try store.saveTiming(next, replacing: scoreTiming?.revision)
         scoreTiming = next
         savedScoreTrack = next.standalone(for: score)

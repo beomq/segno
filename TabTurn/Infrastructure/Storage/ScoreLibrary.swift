@@ -614,7 +614,7 @@ extension ScoreLibrary {
 
     /// Keep both performances. Publish a separate score for the iCloud take first.
     /// Only a successful save acknowledges both histories. A failed save is retryable.
-    func resolveConflict(_ bytes: Data, key: TurnKey, for score: SavedScore) throws -> SavedScore? {
+    func resolveConflict(_ bytes: Data, key: TurnKey, for score: SavedScore, writer: UUID) throws -> SavedScore? {
         guard try turnKey(for: score) == key, try readRecord(score.id).score == score,
               let local = try currentTurns(for: score) else { throw TurnSyncError.changed }
         let remote = try SharedTurns.unpack(bytes, key: key)
@@ -622,7 +622,7 @@ extension ScoreLibrary {
             throw TurnSyncError.changed
         }
         let merged = ScoreTiming(local.standalone(for: score), rate: local.practiceRate,
-                                 continuing: local, writer: score.id, merging: remote.timing)
+                                 continuing: local, writer: writer, merging: remote.timing)
         _ = try SharedTurns(key: key, score: score, timing: merged).packed()
         let copy = remote.timing.recorded ? try independentCopy(remote, from: score) : nil
         do {
