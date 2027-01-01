@@ -1012,6 +1012,23 @@ final class BackingTests: XCTestCase {
         XCTAssertEqual(try store.load(), [first])
     }
 
+    /// iPad can show one score in two windows. Each keeps the list it read when it opened.
+    func testTwoWindowsKeepEachOthersBackingTracks() async throws {
+        let score = try await arrangedScore(.horizon)
+        let store = BackingStore(score: score)
+        let shared = BackingTrack(name: "MR", source: .youtube("M7lc1UVf-VE"))
+        try store.save([shared])
+        let left = BackingSession(score: score), right = BackingSession(score: score)
+        let added = BackingTrack(name: "Left", source: .youtube("dQw4w9WgXcQ"))
+        try left.save(added)
+        try right.rename(shared, to: "Right")
+        XCTAssertEqual(try store.load().map(\.name), ["Right", "Left"])
+        XCTAssertEqual(right.tracks.map(\.name), ["Right", "Left"])
+        try right.save(BackingTrack(name: "Third", source: .youtube("aqz-KE-bpKQ")))
+        try left.remove(shared)
+        XCTAssertEqual(try store.load().map(\.name), ["Left", "Third"])
+    }
+
     func testCroppedCopyRetainsLastSystemAtSameWidthWithoutChangingSavedSlices() async throws {
         let score = try await ScoreLibrary.shared.importPDF(from: Song.horizon.fixtureURL)
         addTeardownBlock { try await ScoreLibrary.shared.remove(score) }
