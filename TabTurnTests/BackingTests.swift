@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import TabTurn
 
@@ -809,6 +810,121 @@ final class BackingTests: XCTestCase {
                        "https://user@youtube.com", "https://consent.google.com", "file:///tmp"] {
             XCTAssertNil(YouTubeSearch.videoID(at: URL(string: "\(origin)/watch?v=M7lc1UVf-VE")))
         }
+    }
+
+    /// Stands in for YouTube. It keeps every request and sends nothing.
+    @MainActor private final class SilentYouTube {
+        private(set) var pages = [NSObject]()
+        private(set) var addresses = [URL?]()
+
+        func load(_ web: WKWebView, _ request: URLRequest) -> AnyObject? {
+            pages.append(NSObject())
+            addresses.append(request.url)
+            return pages.last
+        }
+    }
+
+    func testSearchWithoutAnAnswerEndsWithAReasonAndCanBeRepeated() async throws {
+        allowTestPlayer()
+        let youTube = SilentYouTube()
+        let browser = SearchBrowser(query: "연습 반주", limit: .zero, load: youTube.load)
+        XCTAssertNil(browser.searched)
+        try browser.search()
+        XCTAssertTrue(browser.loading)
+        await browser.deadline?.value
+        XCTAssertFalse(browser.loading)
+        XCTAssertNotNil(browser.failure)
+        // The first page may still report. The reason stays until the musician searches again.
+        browser.started(youTube.pages[0])
+        browser.appeared(youTube.pages[0])
+        browser.finished(youTube.pages[0])
+        XCTAssertFalse(browser.loading)
+        XCTAssertNotNil(browser.failure)
+        try browser.search()
+        XCTAssertTrue(browser.loading)
+        XCTAssertNil(browser.failure)
+        XCTAssertEqual(youTube.addresses, Array(repeating: YouTubeSearch.url(for: "연습 반주"), count: 2))
+        browser.stop()
+    }
+
+    func testSearchingAgainSendsTheCorrectedWords() async throws {
+        allowTestPlayer()
+        let youTube = SilentYouTube()
+        let browser = SearchBrowser(query: "연슫 반주", limit: .zero, load: youTube.load)
+        try browser.search()
+        await browser.deadline?.value
+        XCTAssertNotNil(browser.failure)
+        browser.query = " 연습 반주 "
+        XCTAssertEqual(browser.searched, "연슫 반주")
+        try browser.search()
+        XCTAssertEqual(youTube.addresses.last, YouTubeSearch.url(for: "연습 반주"))
+        XCTAssertEqual(browser.searched, "연습 반주")
+        browser.stop()
+    }
+
+    func testSearchingAgainAfterWithdrawingConsentSendsNothing() async throws {
+        allowTestPlayer()
+        let youTube = SilentYouTube()
+        let browser = SearchBrowser(query: "연습 반주", limit: .zero, load: youTube.load)
+        try browser.search()
+        await browser.deadline?.value
+        UserDefaults.standard.set(false, forKey: YouTubeConsent.key)
+        XCTAssertThrowsError(try browser.search()) {
+            XCTAssertEqual($0.localizedDescription, BackingError.consentRequired.localizedDescription)
+        }
+        XCTAssertEqual(youTube.addresses.count, 1)
+        XCTAssertFalse(browser.loading)
+        XCTAssertNotNil(browser.failure)
+    }
+
+    func testNewSearchIgnoresWhatTheEarlierOneStillReports() throws {
+        allowTestPlayer()
+        let youTube = SilentYouTube()
+        let browser = SearchBrowser(query: "하나", limit: .seconds(3600), load: youTube.load)
+        try browser.search()
+        let first = try XCTUnwrap(browser.deadline)
+        try browser.search()
+        XCTAssertTrue(first.isCancelled)
+        browser.finished(youTube.pages[0])
+        browser.failed(youTube.pages[0], URLError(.timedOut))
+        XCTAssertTrue(browser.loading)
+        XCTAssertNil(browser.failure)
+        browser.finished(youTube.pages[1])
+        XCTAssertFalse(browser.loading)
+        XCTAssertNil(browser.failure)
+        XCTAssertEqual(browser.deadline?.isCancelled, true)
+        try browser.search()
+        browser.failed(youTube.pages[2], URLError(.notConnectedToInternet))
+        XCTAssertFalse(browser.loading)
+        XCTAssertNotNil(browser.failure)
+        try browser.search()
+        browser.stop()
+        XCTAssertEqual(browser.deadline?.isCancelled, true)
+    }
+
+    func testResultsAlreadyOnScreenOutlastTheLimit() async throws {
+        allowTestPlayer()
+        let youTube = SilentYouTube()
+        let browser = SearchBrowser(query: "느린 그림", limit: .zero, load: youTube.load)
+        try browser.search()
+        browser.appeared(youTube.pages[0])
+        await browser.deadline?.value
+        XCTAssertFalse(browser.loading)
+        XCTAssertNil(browser.failure)
+    }
+
+    func testTracksWithTheSameNameAreToldApartWhenHeard() {
+        func audio(_ name: String, _ length: Double) -> BackingTrack {
+            var track = BackingTrack(name: name, source: .audio("wav"))
+            track.mediaDuration = length
+            return track
+        }
+        let video = BackingTrack(name: "연습", source: .youtube("M7lc1UVf-VE"))
+        let tracks = [audio("연습", 34), audio("연습", 34), audio("연습", 61), video, audio("혼자", 34)]
+        XCTAssertEqual(Set(tracks.map { $0.spokenName(among: tracks) }).count, tracks.count)
+        XCTAssertEqual(tracks[4].spokenName(among: tracks), "혼자")
+        XCTAssertTrue(tracks[2].spokenName(among: tracks).contains("1:01"))
+        XCTAssertEqual(tracks.map { $0.place(among: tracks) != nil }, [true, true, false, false, false])
     }
 
     private func allowTestPlayer() {

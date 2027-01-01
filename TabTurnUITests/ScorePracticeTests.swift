@@ -670,6 +670,183 @@ final class ScorePracticeTests: XCTestCase {
         XCTAssertFalse(match.exists)
     }
 
+    /// Scrolls until the element can be tapped, to one end of the screen and then to the other: when a notice
+    /// above goes away, the rows move up and may be out of sight there. Half a screen at a time passes no row unseen.
+    private func reach(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        func inReach() -> Bool { element.exists && element.isHittable }
+        for up in [true, false] {
+            var last = Data()
+            for _ in 0..<30 where !inReach() {
+                let bar = app.navigationBars.firstMatch, keyboard = app.keyboards.firstMatch
+                let top = bar.exists ? bar.frame.maxY : 0, height = (keyboard.exists ? keyboard.frame.minY : app.frame.maxY) - top
+                let start = app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: app.frame.midX, dy: top + height * (up ? 0.75 : 0.25)))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: height * (up ? -0.5 : 0.5))),
+                            withVelocity: .slow, thenHoldForDuration: 0.1)
+                let now = XCUIScreen.main.screenshot().pngRepresentation
+                if now == last { break } // The end. Nothing moves any more.
+                last = now
+            }
+        }
+        XCTAssertTrue(inReach(), "\(element) can't be reached", file: file, line: line)
+    }
+
+    /// Replaces what the field holds, wherever a tap has put the cursor.
+    private func retype(_ field: XCUIElement, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        // An empty field gives its hint as its value.
+        func left() -> String {
+            let value = field.value as? String ?? ""
+            return value == field.placeholderValue ? "" : value
+        }
+        for attempt in 0..<4 where !left().isEmpty {
+            if attempt > 0 { field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap() }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: left().count))
+        }
+        XCTAssertEqual(left(), "", "The old text is still there", file: file, line: line)
+        field.typeText(text)
+    }
+
+    /// The field being typed in lies between the title bar and the keyboard.
+    private func expectInView(_ field: XCUIElement) {
+        let bar = app.navigationBars["넘김과 연습"], keyboard = app.keyboards.firstMatch
+        let seen = expectation(for: NSPredicate { _, _ in
+            MainActor.assumeIsolated {
+                keyboard.exists && field.exists && field.frame.height > 0 &&
+                    field.frame.minY >= bar.frame.maxY - 0.5 && field.frame.maxY <= keyboard.frame.minY + 0.5
+            }
+        }, evaluatedWith: app)
+        wait(for: [seen], timeout: 6)
+    }
+
+    /// Drags the form up by hand to an element. No drag may end with the form back at the field.
+    private func dragUp(to element: XCUIElement, past field: XCUIElement) {
+        let bar = app.navigationBars["넘김과 연습"], keyboard = app.keyboards.firstMatch
+        func bottom() -> CGFloat { keyboard.exists ? keyboard.frame.minY : app.frame.maxY }
+        func inView() -> Bool { element.exists && element.frame.midY > bar.frame.maxY && element.frame.midY < bottom() }
+        var place = field.exists ? field.frame.minY : -.infinity
+        for _ in 0..<20 where !inView() {
+            let top = bar.frame.maxY, height = bottom() - top
+            let start = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.midX, dy: top + height * 0.8))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -height * 0.6)),
+                        withVelocity: .slow, thenHoldForDuration: 0.1)
+            let now = field.exists ? field.frame.minY : -.infinity
+            if now.isFinite { XCTAssertLessThan(now, place, "The form went back to the field") }
+            place = now
+        }
+        XCTAssertTrue(inView())
+    }
+
+    func testScrollingDownToTheButtonIsNotUndone() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        try openBlankScore("ko", textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        // The button moves while the screen turns.
+        let turned = expectation(for: NSPredicate { [app] _, _ in
+            MainActor.assumeIsolated { app.frame.width > app.frame.height }
+        }, evaluatedWith: app)
+        wait(for: [turned], timeout: 6)
+        app.buttons["backing"].tap()
+        let options = app.buttons["videoLinkOptions"], link = app.textFields["videoLink"]
+        XCTAssertTrue(app.navigationBars["넘김과 연습"].waitForExistence(timeout: 5))
+        reach(options)
+        options.tap()
+        reach(link)
+        link.tap()
+        // The reason is a new row below the field. It is measured only once it is scrolled into view.
+        link.typeText("abc\n")
+        expectInView(link)
+        dragUp(to: app.buttons["addVideo"], past: link)
+        shot("scrolled-to-button")
+    }
+
+    func testLinkStaysInViewWhereTheWholeFormDoesNotFit() throws {
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        for size in [nil, "UICTContentSizeCategoryAccessibilityXXXL"] {
+            XCUIDevice.shared.orientation = .portrait
+            try openBlankScore("ko", textSize: size)
+            app.buttons["backing"].tap()
+            let options = app.buttons["videoLinkOptions"], link = app.textFields["videoLink"]
+            XCTAssertTrue(app.navigationBars["넘김과 연습"].waitForExistence(timeout: 5))
+            reach(options)
+            options.tap()
+            reach(link)
+            link.tap()
+            expectInView(link)
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let turned = expectation(for: NSPredicate { [app] _, _ in
+                MainActor.assumeIsolated { app.frame.width > app.frame.height }
+            }, evaluatedWith: app)
+            wait(for: [turned], timeout: 6)
+            expectInView(link)
+            link.typeText("abc\n")
+            expectInView(link)
+            XCTAssertEqual(app.alerts.count, 0)
+            // Correcting the link must not carry the field away either.
+            retype(link, "https://youtu.be/M7lc1UVf-VE")
+            expectInView(link)
+            shot(size == nil ? "link-landscape" : "link-landscape-large")
+        }
+    }
+
+    func testWrongVideoLinkIsExplainedInPlaceAndKeepsWhatWasTyped() throws {
+        try openBlankScore("ko")
+        app.buttons["backing"].tap()
+        let options = app.buttons["videoLinkOptions"]
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        options.tap()
+        let link = app.textFields["videoLink"], name = app.textFields["videoName"], add = app.buttons["addVideo"]
+        let problem = app.descendants(matching: .any)["videoLinkProblem"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 4))
+        link.tap()
+        link.typeText("abc")
+        // The whole form stays above the keyboard.
+        XCTAssertTrue(add.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(name.isHittable)
+        XCTAssertLessThanOrEqual(add.frame.maxY, app.keyboards.firstMatch.frame.minY)
+        name.tap()
+        name.typeText("Take 1")
+        add.tap()
+        XCTAssertTrue(problem.waitForExistence(timeout: 4))
+        XCTAssertEqual(app.alerts.count, 0)
+        XCTAssertFalse(app.buttons["allowYouTube"].exists, "A wrong link must not ask for consent")
+        XCTAssertEqual(link.value as? String, "abc")
+        shot("wrong-link")
+        let clear = app.buttons["clearVideoLink"]
+        XCTAssertGreaterThan(min(clear.frame.width, clear.frame.height), 43.5)
+        clear.tap()
+        XCTAssertTrue(problem.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(add.isEnabled)
+        link.typeText("https://youtu.be/M7lc1UVf-VE")
+        XCTAssertFalse(problem.exists)
+        XCTAssertEqual(name.value as? String, "Take 1")
+        add.tap()
+        XCTAssertTrue(app.buttons["denyYouTube"].waitForExistence(timeout: 5))
+        app.buttons["denyYouTube"].tap()
+        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).count, 0)
+        XCTAssertFalse(app.webViews.firstMatch.exists)
+    }
+
+    func testTrackNameUsesTheWholeRowWithTheLargestText() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let audio = folder.appending(path: "segno-walk.wav")
+        try TestTabs.silence(seconds: 34).write(to: audio)
+        app.launchEnvironment["TABTURN_TEST_AUDIO"] = audio.path
+        try openBlankScore("ko", textSize: "UICTContentSizeCategoryAccessibilityXXXL")
+        app.buttons["backing"].tap()
+        let track = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backing.'")).firstMatch
+        let more = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'backingMore.'")).firstMatch
+        reach(more)
+        shot("track-large")
+        XCTAssertGreaterThan(more.frame.minY - track.frame.maxY, 7.5)
+        XCTAssertGreaterThan(track.frame.width, app.frame.width * 0.75)
+        XCTAssertGreaterThan(min(more.frame.width, more.frame.height), 43.5)
+        XCTAssertTrue(more.label.contains("segno-walk"), more.label)
+    }
+
     private func checkLocalizedPractice(_ language: String, page: String, heading: String) throws {
         try startUnaccompanied(language)
         XCTAssertTrue(app.staticTexts[page].exists)
