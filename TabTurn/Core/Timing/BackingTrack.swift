@@ -143,7 +143,7 @@ enum BackingError: LocalizedError {
         case .invalidName: localized("Enter a track name.")
         case .missing: localized("This audio file is missing from your device. Import it again.")
         case .stale: localized("Your layout or playing order changed. Earlier marks are safe. Restore the original order or mark turns on a copy.")
-        case .unreadableStore: localized("The backing track list is unreadable. Saving and deleting are paused. Keep a copy of backings.json, restore the file, then reopen the score.")
+        case .unreadableStore: localized("Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. If that doesn’t help, import the score again and add your tracks there. This score keeps its page turns.")
         case .invalidLayout: localized("Couldn’t determine the line layout. Return to the score and apply the layout again.")
         }
     }

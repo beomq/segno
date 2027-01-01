@@ -959,7 +959,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(changed.slices, item.slices)
         XCTAssertEqual(try store.load(), [audio,video])
         let labels = await library.backingLabels(for: [changed])
-        XCTAssertEqual(labels[item.id], "MR · YouTube")
+        XCTAssertEqual(labels[item.id], "YouTube · 음원")
     }
 
     @MainActor func testPartialRemovalOnlyForgetsSuccessfulItemsAndDoesNotDetachOtherMusic() async throws {

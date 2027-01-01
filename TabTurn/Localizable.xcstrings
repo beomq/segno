@@ -122,7 +122,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 편집한 내용은 그대로 남아 있습니다."
+            "value": "%1$@ 편집한 내용은 그대로 남아 있어요."
           }
         },
         "ja": {
@@ -410,7 +410,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF에서 D.C.의 위치가 분명하면 첫 줄로 한 번 돌아갑니다. Fine이 있으면 돌아온 뒤 그 줄에서 연주를 마칩니다."
+            "value": "PDF에서 D.C.의 위치가 분명하면 첫 줄로 한 번 돌아가요. Fine이 있으면 돌아온 뒤 그 줄에서 연주를 마쳐요."
           }
         },
         "ja": {
@@ -770,7 +770,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@번 줄을 연주한 뒤 %2$@~%3$@번 줄을 한 번 더 연주합니다."
+            "value": "%1$@번 줄을 연주한 뒤 %2$@~%3$@번 줄을 한 번 더 연주해요."
           }
         },
         "ja": {
@@ -1058,7 +1058,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "MR"
+            "value": "음원"
           }
         },
         "ja": {
@@ -1441,6 +1441,42 @@
         }
       }
     },
+    "Bar %1$@": {
+      "comment": "Pages",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar %1$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@마디"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@小節"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compás %1$@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compasso %1$@"
+          }
+        }
+      }
+    },
     "Bar %1$@ starts": {
       "comment": "BackingControls",
       "extractionState": "manual",
@@ -1562,7 +1598,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube 기능을 사용하면 YouTube 서비스 약관에 동의하게 됩니다."
+            "value": "YouTube 기능을 사용하면 YouTube 서비스 약관에 동의하게 돼요."
           }
         },
         "ja": {
@@ -1634,7 +1670,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "타이밍을 바꿀 수 없습니다"
+            "value": "타이밍을 바꿀 수 없어요"
           }
         },
         "ja": {
@@ -1670,7 +1706,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사본을 만들 수 없습니다"
+            "value": "사본을 만들 수 없어요"
           }
         },
         "ja": {
@@ -1706,7 +1742,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반주를 삭제할 수 없습니다"
+            "value": "반주를 삭제할 수 없어요"
           }
         },
         "ja": {
@@ -1742,7 +1778,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube를 열 수 없습니다"
+            "value": "YouTube를 열 수 없어요"
           }
         },
         "ja": {
@@ -1778,7 +1814,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반주를 연결할 수 없습니다"
+            "value": "반주를 연결할 수 없어요"
           }
         },
         "ja": {
@@ -1814,7 +1850,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "미리보기를 열 수 없습니다"
+            "value": "미리보기를 열 수 없어요"
           }
         },
         "ja": {
@@ -1850,7 +1886,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보를 열 수 없습니다"
+            "value": "악보를 열 수 없어요"
           }
         },
         "ja": {
@@ -1886,7 +1922,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 PDF를 열 수 없습니다. 원본을 다시 가져오세요."
+            "value": "저장된 PDF를 열 수 없어요. 원본을 다시 가져오세요."
           }
         },
         "ja": {
@@ -1922,7 +1958,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 악보를 열 수 없습니다. 파일을 다시 가져오세요."
+            "value": "저장된 악보를 열 수 없어요. 파일을 다시 가져오세요."
           }
         },
         "ja": {
@@ -1958,7 +1994,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재생할 수 없는 음원입니다. MP3, M4A 또는 WAV 파일을 선택하세요."
+            "value": "재생할 수 없는 음원이에요. MP3, M4A 또는 WAV 파일을 선택하세요."
           }
         },
         "ja": {
@@ -1994,7 +2030,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보를 처리할 수 없습니다"
+            "value": "악보를 처리할 수 없어요"
           }
         },
         "ja": {
@@ -2030,7 +2066,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다른 기기에 반영되기까지 시간이 걸릴 수 있습니다. 오프라인에서도 연주할 수 있어요."
+            "value": "다른 기기에 반영되기까지 시간이 걸릴 수 있어요. 오프라인에서도 연주할 수 있어요."
           }
         },
         "ja": {
@@ -2066,7 +2102,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사본에서 속도나 넘김 시각을 바꿔도 원본은 그대로입니다."
+            "value": "사본에서 속도나 넘김 시각을 바꿔도 원본은 그대로예요."
           }
         },
         "ja": {
@@ -2174,7 +2210,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "같은 PDF가 여러 개이거나 연주 순서가 다를 수 있습니다. 이전 기록도 확인해 주세요. 이 기기의 기록은 유지됩니다."
+            "value": "같은 PDF가 여러 개이거나 연주 순서가 다를 수 있어요. 이전 기록도 확인해 주세요. 이 기기의 기록은 유지돼요."
           }
         },
         "ja": {
@@ -2318,7 +2354,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "볼륨 연결을 확인하세요. 화면 버튼과 키보드는 계속 사용할 수 있습니다."
+            "value": "볼륨 연결을 확인하세요. 화면 버튼과 키보드는 계속 사용할 수 있어요."
           }
         },
         "ja": {
@@ -2390,7 +2426,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설정에서 Apple 계정과 iCloud Drive를 확인하세요. 넘김 기록은 이 기기에 남아 있습니다."
+            "value": "설정에서 Apple 계정과 iCloud Drive를 확인하세요. 넘김 기록은 이 기기에 남아 있어요."
           }
         },
         "ja": {
@@ -2426,7 +2462,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "인터넷 연결을 확인한 뒤 다시 검색하세요. 기기에 저장한 음원도 사용할 수 있습니다."
+            "value": "인터넷 연결을 확인한 뒤 다시 검색하세요. 기기에 저장한 음원도 사용할 수 있어요."
           }
         },
         "ja": {
@@ -2462,7 +2498,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에서 기록을 확인했습니다"
+            "value": "이 기기에서 기록을 확인했어요"
           }
         },
         "ja": {
@@ -2570,7 +2606,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘나눌 위치’를 고르고 주황색 선을 옮긴 뒤 ‘나누기’를 누르세요. −와 +로 조금씩 조절할 수 있습니다."
+            "value": "‘나눌 위치’를 고르고 주황색 선을 옮긴 뒤 ‘나누기’를 누르세요. −와 +로 조금씩 조절할 수 있어요."
           }
         },
         "ja": {
@@ -2606,7 +2642,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘위 끝’을 고르고 1쪽 아래를 터치한 뒤, ‘아래 끝’을 고르고 2쪽 위를 터치하세요. 밝은 부분이 한 화면에 남습니다."
+            "value": "‘위 끝’을 고르고 1쪽 아래를 터치한 뒤, ‘아래 끝’을 고르고 2쪽 위를 터치하세요. 밝은 부분이 한 화면에 남아요."
           }
         },
         "ja": {
@@ -2642,7 +2678,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "파일에서 악보를 선택하세요.\nSegno는 원본 PDF를 수정하지 않습니다."
+            "value": "파일에서 악보를 선택하세요.\nSegno는 원본 PDF를 수정하지 않아요."
           }
         },
         "ja": {
@@ -2822,7 +2858,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘직접 기록’은 화면마다 또는 줄마다 시간을 저장합니다. 처음으로 돌아가면 저장한 시각을 따라갑니다."
+            "value": "‘직접 기록’은 화면마다 또는 줄마다 시간을 저장해요. 처음으로 돌아가면 저장한 시각을 따라가요."
           }
         },
         "ja": {
@@ -2858,7 +2894,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다른 반주를 선택해도 악보의 넘김 시각은 바뀌지 않습니다."
+            "value": "다른 반주를 선택해도 악보의 넘김 시각은 바뀌지 않아요."
           }
         },
         "ja": {
@@ -3218,7 +3254,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "먼저 악보를 닫으세요. 원본에는 이 기기의 기록을 유지하고, iCloud에 남아 있는 기록은 별도 사본으로 보관합니다."
+            "value": "먼저 악보를 닫으세요. 원본에는 이 기기의 기록을 유지하고, iCloud에 남아 있는 기록은 별도 사본으로 보관해요."
           }
         },
         "ja": {
@@ -3290,7 +3326,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에 있는 PDF로 사본을 만듭니다. 원본 기록을 그대로 두고 다른 속도로 연습할 수 있어요."
+            "value": "이 기기에 있는 PDF로 사본을 만들어요. 원본 기록을 그대로 두고 다른 속도로 연습할 수 있어요."
           }
         },
         "ja": {
@@ -3470,7 +3506,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요."
+            "value": "YouTube에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요."
           }
         },
         "ja": {
@@ -3493,38 +3529,38 @@
         }
       }
     },
-    "Couldn’t control the video. %1$@": {
+    "Couldn’t control the video. Reconnect or choose another video.": {
       "comment": "VideoPlayerBridge",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn’t control the video. %1$@"
+            "value": "Couldn’t control the video. Reconnect or choose another video."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "영상 제어에 실패했습니다. %1$@"
+            "value": "영상을 조작하지 못했어요. 다시 연결하거나 다른 영상을 선택하세요."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "動画を操作できませんでした。%1$@"
+            "value": "動画を操作できませんでした。再接続するか別の動画を選んでください。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido controlar el vídeo. %1$@"
+            "value": "No se ha podido controlar el vídeo. Vuelve a conectar o elige otro vídeo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível controlar o vídeo. %1$@"
+            "value": "Não foi possível controlar o vídeo. Reconecte ou escolha outro vídeo."
           }
         }
       }
@@ -3542,7 +3578,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@개를 삭제하지 못했습니다.\n%2$@"
+            "value": "%1$@개를 삭제하지 못했어요.\n%2$@"
           }
         },
         "ja": {
@@ -3578,7 +3614,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보를 삭제하지 못했습니다. %1$@"
+            "value": "악보를 삭제하지 못했어요. %1$@"
           }
         },
         "ja": {
@@ -3650,7 +3686,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "현재 줄 배치를 확인하지 못했습니다. 악보 화면으로 돌아가 배치를 다시 적용하세요."
+            "value": "현재 줄 배치를 확인하지 못했어요. 악보 화면으로 돌아가 배치를 다시 적용하세요."
           }
         },
         "ja": {
@@ -3686,7 +3722,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF를 가져오지 못했습니다. %1$@"
+            "value": "PDF를 가져오지 못했어요. %1$@"
           }
         },
         "ja": {
@@ -3722,7 +3758,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보 목록을 읽지 못했습니다. %1$@"
+            "value": "악보 목록을 읽지 못했어요. %1$@"
           }
         },
         "ja": {
@@ -3758,7 +3794,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장한 반주를 읽지 못했습니다. 악보의 넘김 기록은 따로 보관됩니다."
+            "value": "저장한 반주를 읽지 못했어요. 악보의 넘김 기록은 따로 보관돼요."
           }
         },
         "ja": {
@@ -3830,7 +3866,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "영상에서 요청한 위치를 찾지 못했습니다. 다시 연결하거나 다른 영상을 선택하세요."
+            "value": "영상에서 요청한 위치를 찾지 못했어요. 다시 연결하거나 다른 영상을 선택하세요."
           }
         },
         "ja": {
@@ -3866,7 +3902,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "도돌이표를 읽지 못했습니다. %1$@"
+            "value": "도돌이표를 읽지 못했어요. %1$@"
           }
         },
         "ja": {
@@ -3902,7 +3938,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장한 넘김 기록을 읽지 못했습니다. 기존 파일을 보호하기 위해 덮어쓰지 않습니다."
+            "value": "저장한 넘김 기록을 읽지 못했어요. 기존 파일을 보호하기 위해 덮어쓰지 않아요."
           }
         },
         "ja": {
@@ -3938,7 +3974,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장하지 못했습니다"
+            "value": "저장하지 못했어요"
           }
         },
         "ja": {
@@ -3974,7 +4010,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보 편집을 저장하지 못했습니다. %1$@"
+            "value": "악보 편집을 저장하지 못했어요. %1$@"
           }
         },
         "ja": {
@@ -4550,7 +4586,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "어두운 종이는 연주 화면에서 악보의 밝기를 뒤집어 눈부심을 줄입니다. 연주 중에는 화면이 꺼지지 않습니다."
+            "value": "어두운 종이는 연주 화면에서 악보의 밝기를 뒤집어 눈부심을 줄여요. 연주 중에는 화면이 꺼지지 않아요."
           }
         },
         "ja": {
@@ -5018,7 +5054,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보를 삭제하면 이 기기에서만 사라집니다. 동기화한 기록도 지우려면 동기화를 켠 상태로 악보에서 넘김 기록을 지우세요."
+            "value": "악보를 삭제하면 이 기기에서만 사라져요. 동기화한 기록도 지우려면 동기화를 켠 상태로 악보에서 넘김 기록을 지우세요."
           }
         },
         "ja": {
@@ -5054,7 +5090,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보를 삭제하면 기기에 저장된 반주와 넘김 기록도 지워집니다. 반주만 삭제하면 기록은 남습니다. 파일 앱의 원본은 그대로이며 백업은 기기 설정을 따릅니다."
+            "value": "악보를 삭제하면 기기에 저장된 반주와 넘김 기록도 지워져요. 반주만 삭제하면 기록은 남아요. 파일 앱의 원본은 그대로이며 백업은 기기 설정을 따라요."
           }
         },
         "ja": {
@@ -5414,7 +5450,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "맞춘 자리는 반주마다 따로 저장합니다."
+            "value": "맞춘 자리는 반주마다 따로 저장해요."
           }
         },
         "ja": {
@@ -5522,7 +5558,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 반주에만 남아 있는 이전 버전의 기록도 삭제됩니다. 필요하면 먼저 사본을 만드세요."
+            "value": "이 반주에만 남아 있는 이전 버전의 기록도 삭제돼요. 필요하면 먼저 사본을 만드세요."
           }
         },
         "ja": {
@@ -5918,7 +5954,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "암호화된 PDF는 가져올 수 없습니다."
+            "value": "암호화된 PDF는 가져올 수 없어요."
           }
         },
         "ja": {
@@ -6062,7 +6098,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "제목을 입력해야 저장할 수 있습니다."
+            "value": "제목을 입력해야 저장할 수 있어요."
           }
         },
         "ja": {
@@ -6278,7 +6314,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "첫 줄에 걸린 시간과 각 줄의 마디 수로 다음 줄을 예상합니다. 직접 고친 시각을 먼저 사용합니다."
+            "value": "첫 줄에 걸린 시간과 각 줄의 마디 수로 다음 줄을 예상해요. 직접 고친 시각을 먼저 사용해요."
           }
         },
         "ja": {
@@ -6422,7 +6458,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보관함 밖의 파일에는 접근할 수 없습니다."
+            "value": "보관함 밖의 파일에는 접근할 수 없어요."
           }
         },
         "ja": {
@@ -6854,7 +6890,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장한 시각에 맞춰 자동으로 넘깁니다."
+            "value": "저장한 시각에 맞춰 자동으로 넘겨요."
           }
         },
         "ja": {
@@ -7358,7 +7394,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF에 각 표시가 순서대로 한 번씩 있으면 세뇨로 돌아갔다가 ‘To Coda’에서 코다로 건너뜁니다. 사진이거나 표시가 모호하면 연주 순서를 직접 맞춰 주세요."
+            "value": "PDF에 각 표시가 순서대로 한 번씩 있으면 세뇨로 돌아갔다가 ‘To Coda’에서 코다로 건너뛰어요. 사진이거나 표시가 모호하면 연주 순서를 직접 맞춰 주세요."
           }
         },
         "ja": {
@@ -7934,7 +7970,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이전 장 마지막 줄 유지"
+            "value": "이전 쪽 마지막 줄 유지"
           }
         },
         "ja": {
@@ -7970,7 +8006,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "원본의 줄 배치와 반복 순서를 그대로 가져옵니다. 영상과 음원은 복사하지 않습니다."
+            "value": "원본의 줄 배치와 반복 순서를 그대로 가져와요. 영상과 음원은 복사하지 않아요."
           }
         },
         "ja": {
@@ -8006,7 +8042,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기존 쪽 번호와 배치를 유지합니다. ‘넘김과 연습’에서 이전 기록을 남겨 두고 화면 맞춤으로 바꿀 수 있습니다."
+            "value": "기존 쪽 번호와 배치를 유지해요. ‘넘김과 연습’에서 이전 기록을 남겨 두고 화면 맞춤으로 바꿀 수 있어요."
           }
         },
         "ja": {
@@ -8618,7 +8654,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "TAB에 숫자가 없거나 가사만 있는 줄은 ‘쉼’으로 표시됩니다. 잘못 표시된 줄은 ‘쉼’을 눌러 바꾸세요. 직접 기록한 시각에 맞춰 넘길 때는 쉬는 줄 때문에 더 일찍 넘어가지 않습니다."
+            "value": "TAB에 숫자가 없거나 가사만 있는 줄은 ‘쉼’으로 표시돼요. 잘못 표시된 줄은 ‘쉼’을 눌러 바꾸세요. 직접 기록한 시각에 맞춰 넘길 때는 쉬는 줄 때문에 더 일찍 넘어가지 않아요."
           }
         },
         "ja": {
@@ -8798,7 +8834,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "긴 줄입니다. 위로 밀거나 배치에서 크기를 줄이세요."
+            "value": "긴 줄이에요. 위로 밀거나 배치에서 크기를 줄이세요."
           }
         },
         "ja": {
@@ -8834,7 +8870,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "도돌이표와 1번 괄호, D.C., Fine, D.S. al Coda를 찾습니다. 반복을 찾으면 직접 넣은 반복을 지우고 연주 순서를 다시 만듭니다."
+            "value": "도돌이표와 1번 괄호, D.C., Fine, D.S. al Coda를 찾아요. 반복을 찾으면 직접 넣은 반복을 지우고 연주 순서를 다시 만들어요."
           }
         },
         "ja": {
@@ -9266,7 +9302,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재생 중 기록하면 그 순간의 시각이 저장됩니다."
+            "value": "재생 중 기록하면 그 순간의 시각이 저장돼요."
           }
         },
         "ja": {
@@ -9302,7 +9338,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다음 화면이 필요할 때 기록하세요. 처음으로 돌아가면 저장한 시각을 따라갑니다."
+            "value": "다음 화면이 필요할 때 기록하세요. 처음으로 돌아가면 저장한 시각을 따라가요."
           }
         },
         "ja": {
@@ -9410,7 +9446,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다음 줄이 시작될 때마다 기록하세요. 화면 끝에서 다음 쪽으로 넘어갑니다."
+            "value": "다음 줄이 시작될 때마다 기록하세요. 화면 끝에서 다음 쪽으로 넘어가요."
           }
         },
         "ja": {
@@ -10166,7 +10202,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 악보는 줄을 미리 나눕니다. 기존 사본은 ‘줄 나누기’를 누르세요. 위·아래 끝을 움직이면 옆줄도 맞춰지고, ‘합치기’로 경계를 지울 수 있습니다. 쪽을 넘나들어도 자동으로 한 화면에 채웁니다."
+            "value": "새 악보는 줄을 미리 나눠요. 기존 사본은 ‘줄 나누기’를 누르세요. 위·아래 끝을 움직이면 옆줄도 맞춰지고, ‘합치기’로 경계를 지울 수 있어요. 쪽을 넘나들어도 자동으로 한 화면에 채워요."
           }
         },
         "ja": {
@@ -10274,7 +10310,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다음에도 악보를 열고 재생하면 기록한 시각에 넘어갑니다. 느리게 연습하려면 사본을 만드세요."
+            "value": "다음에도 악보를 열고 재생하면 기록한 시각에 넘어가요. 느리게 연습하려면 사본을 만드세요."
           }
         },
         "ja": {
@@ -10418,7 +10454,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반복할 구간을 찾지 못했습니다. 순서는 그대로 두고 쉬는 줄만 다시 표시했습니다."
+            "value": "반복할 구간을 찾지 못했어요. 순서는 그대로 두고 쉬는 줄만 다시 표시했어요."
           }
         },
         "ja": {
@@ -10706,7 +10742,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재생하고 첫 박에 한 번 누르면 끝까지 따라갑니다"
+            "value": "재생하고 첫 박에 한 번 누르면 끝까지 따라가요"
           }
         },
         "ja": {
@@ -10742,7 +10778,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용할 권리가 있는 파일만 가져오세요. Segno는 악보와 음원 파일을 개발자에게 보내지 않습니다."
+            "value": "사용할 권리가 있는 파일만 가져오세요. Segno는 악보와 음원 파일을 개발자에게 보내지 않아요."
           }
         },
         "ja": {
@@ -10778,7 +10814,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용할 권리가 있는 악보와 음원만 가져오세요. Segno는 악보나 음원을 판매하거나 배포하지 않습니다. 구매한 자료도 허락 없이 복제하거나 재배포하지 마세요."
+            "value": "사용할 권리가 있는 악보와 음원만 가져오세요. Segno는 악보나 음원을 판매하거나 배포하지 않아요. 구매한 자료도 허락 없이 복제하거나 재배포하지 마세요."
           }
         },
         "ja": {
@@ -10814,7 +10850,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사용할 권리가 있는 악보만 가져오세요.\n개발자는 악보와 음원 파일을 받지 않습니다."
+            "value": "사용할 권리가 있는 악보만 가져오세요.\n개발자는 악보와 음원 파일을 받지 않아요."
           }
         },
         "ja": {
@@ -11462,7 +11498,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보에 저장한 넘김 기록은 남습니다."
+            "value": "악보에 저장한 넘김 기록은 남아요."
           }
         },
         "ja": {
@@ -11858,7 +11894,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "전체 길이를 알 수 없어 마지막 기록에서 멈췄습니다. 영상을 열어 길이를 확인하세요."
+            "value": "전체 길이를 알 수 없어 마지막 기록에서 멈췄어요. 영상을 열어 길이를 확인하세요."
           }
         },
         "ja": {
@@ -13370,7 +13406,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "첫 줄로 돌아갑니다. 끝을 누르기 전까지 이전 기록은 유지됩니다."
+            "value": "첫 줄로 돌아가요. 끝을 누르기 전까지 이전 기록은 유지돼요."
           }
         },
         "ja": {
@@ -13442,7 +13478,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반주 화면에서 YouTube 이용 안내를 확인해 주세요."
+            "value": "‘넘김과 연습’에서 YouTube 이용 안내를 확인해 주세요."
           }
         },
         "ja": {
@@ -13658,7 +13694,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 시각을 저장하고 다음 줄로 이동합니다."
+            "value": "지금 시각을 저장하고 다음 줄로 이동해요."
           }
         },
         "ja": {
@@ -13694,7 +13730,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지금 시각을 저장하고 다음 화면으로 이동합니다."
+            "value": "지금 시각을 저장하고 다음 화면으로 이동해요."
           }
         },
         "ja": {
@@ -13874,7 +13910,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장하면 처음으로 돌아갑니다. 직접 기록한 시각은 유지합니다."
+            "value": "저장하면 처음으로 돌아가요. 직접 기록한 시각은 유지해요."
           }
         },
         "ja": {
@@ -14126,7 +14162,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보 인식과 넘김 시각 계산은 기기에서 처리합니다. 파일을 개발자 서버로 전송하거나 모델 학습에 사용하지 않으며 마이크도 켜지 않습니다."
+            "value": "악보 인식과 넘김 시각 계산은 기기에서 처리해요. 파일을 개발자 서버로 전송하거나 모델 학습에 사용하지 않으며 마이크도 켜지 않아요."
           }
         },
         "ja": {
@@ -14666,7 +14702,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "파일에 적힌 박자를 따라갑니다. 원곡과 함께 치려면 아래에서 음원이나 영상을 고르고, 첫 박에 한 번 누르세요."
+            "value": "파일에 적힌 박자를 따라가요. 원곡과 함께 치려면 아래에서 음원이나 영상을 고르고, 첫 박에 한 번 누르세요."
           }
         },
         "ja": {
@@ -14702,7 +14738,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segno는 원본 PDF를 수정하지 않습니다. 앱에 복사한 PDF도 그대로 두고 줄 배치, 연주 순서와 넘김 시각은 별도로 저장합니다."
+            "value": "Segno는 원본 PDF를 수정하지 않아요. 앱에 복사한 PDF도 그대로 두고 줄 배치, 연주 순서와 넘김 시각은 별도로 저장해요."
           }
         },
         "ja": {
@@ -14738,7 +14774,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segno는 원본 PDF를 수정하지 않습니다. 줄 배치와 연주 순서는 따로 저장합니다. 사용할 권리가 있는 악보만 가져오세요. 악보는 개발자에게 보내거나 모델 학습에 쓰지 않습니다."
+            "value": "Segno는 원본 PDF를 수정하지 않아요. 줄 배치와 연주 순서는 따로 저장해요. 사용할 권리가 있는 악보만 가져오세요. 악보는 개발자에게 보내거나 모델 학습에 쓰지 않아요."
           }
         },
         "ja": {
@@ -14774,7 +14810,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 악보를 가져올 때 도돌이표와 1번 괄호를 읽습니다. 줄 중간에서 반복해도 줄 전체를 다시 보여 줍니다. 기존 악보는 ‘반복’에서 ‘도돌이표 자동 찾기’를 누르세요."
+            "value": "새 악보를 가져올 때 도돌이표와 1번 괄호를 읽어요. 줄 중간에서 반복해도 줄 전체를 다시 보여 줘요. 기존 악보는 ‘반복’에서 ‘도돌이표 자동 찾기’를 누르세요."
           }
         },
         "ja": {
@@ -14810,7 +14846,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segno는 창작자의 저작권을 존중합니다."
+            "value": "Segno는 창작자의 저작권을 존중해요."
           }
         },
         "ja": {
@@ -14882,7 +14918,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segno는 YouTube 웹 검색과 YouTube API 서비스의 플레이어를 씁니다. YouTube와 Google은 재생 요청, IP 주소, 앱·기기 정보 등을 처리하고 쿠키를 사용하거나 광고를 표시할 수 있습니다."
+            "value": "Segno는 YouTube 웹 검색과 YouTube API 서비스의 플레이어를 써요. YouTube와 Google은 재생 요청, IP 주소, 앱·기기 정보 등을 처리하고 쿠키를 사용하거나 광고를 표시할 수 있어요."
           }
         },
         "ja": {
@@ -14918,7 +14954,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segno의 iCloud 동기화 용량이 가득 찼습니다. 새 기록은 이 기기에 계속 저장됩니다."
+            "value": "Segno의 iCloud 동기화 용량이 가득 찼어요. 새 기록은 이 기기에 계속 저장돼요."
           }
         },
         "ja": {
@@ -14990,7 +15026,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "아래나 오른쪽에서 고른 줄이 원본에 밝게 표시됩니다. 가사만 있는 짧은 줄도 남겨 두세요."
+            "value": "아래나 오른쪽에서 고른 줄이 원본에 밝게 표시돼요. 가사만 있는 짧은 줄도 남겨 두세요."
           }
         },
         "ja": {
@@ -15170,7 +15206,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "넘김 시간을 앞뒤 시점 사이로 지정하세요."
+            "value": "넘김 시각을 앞뒤 기록 사이로 지정하세요."
           }
         },
         "ja": {
@@ -15422,7 +15458,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "전주를 빼고 지금부터 첫 줄을 잽니다."
+            "value": "전주를 빼고 지금부터 첫 줄을 재요."
           }
         },
         "ja": {
@@ -15494,7 +15530,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일부 넘김 기록을 동기화하지 못했습니다. 저장한 기록은 그대로입니다. 악보를 다시 열고 확인하세요."
+            "value": "일부 넘김 기록을 동기화하지 못했어요. 저장한 기록은 그대로예요. 악보를 다시 열고 확인하세요."
           }
         },
         "ja": {
@@ -15602,7 +15638,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "화면과 마디 길이에만 배속을 반영합니다. 저장된 시각은 기본 속도 기준입니다."
+            "value": "화면과 마디 길이에만 배속을 반영해요. 저장된 시각은 기본 속도 기준이에요."
           }
         },
         "ja": {
@@ -15926,7 +15962,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 시각 없이 새로 시작합니다. 원본의 기록은 그대로 남습니다."
+            "value": "저장된 시각 없이 새로 시작해요. 원본의 기록은 그대로 남아요."
           }
         },
         "ja": {
@@ -15998,7 +16034,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube 영상과 소리가 함께 멈추고 저장한 시각으로 연습할 수 있습니다."
+            "value": "YouTube 영상과 소리가 함께 멈추고 저장한 시각으로 연습할 수 있어요."
           }
         },
         "ja": {
@@ -16070,7 +16106,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "원할 때 각 기기의 설정에서 동기화를 켤 수 있습니다."
+            "value": "원할 때 각 기기의 설정에서 동기화를 켤 수 있어요."
           }
         },
         "ja": {
@@ -16178,7 +16214,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘복제’를 누르면 바로 뒤에 같은 카드가 생깁니다. 카드를 길게 눌러 옮기거나 ‘앞으로’와 ‘뒤로’를 누르세요."
+            "value": "‘복제’를 누르면 바로 뒤에 같은 카드가 생겨요. 카드를 길게 눌러 옮기거나 ‘앞으로’와 ‘뒤로’를 누르세요."
           }
         },
         "ja": {
@@ -16250,7 +16286,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재생을 누르면 시간이 시작됩니다"
+            "value": "재생을 누르면 시간이 시작돼요"
           }
         },
         "ja": {
@@ -16286,7 +16322,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "검색을 누르면 입력한 검색어가 YouTube로 전송됩니다. 원하는 영상을 열고 ‘이 영상 연결’을 누르세요."
+            "value": "검색을 누르면 입력한 검색어가 YouTube로 전송돼요. 원하는 영상을 열고 ‘이 영상 연결’을 누르세요."
           }
         },
         "ja": {
@@ -16394,7 +16430,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보 양옆을 누르거나 좌우로 밀어 넘기세요. 확대했을 때는 화살표나 페달을 사용하세요. 전체화면에서는 가운데를 눌러 설정을 엽니다."
+            "value": "악보 양옆을 누르거나 좌우로 밀어 넘기세요. 확대했을 때는 화살표나 페달을 사용하세요. 전체화면에서는 가운데를 눌러 설정을 열어요."
           }
         },
         "ja": {
@@ -16430,7 +16466,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "그 마디의 첫 박에 누르세요. 그다음은 파일의 빠르기로 이어집니다."
+            "value": "그 마디의 첫 박에 누르세요. 그다음은 파일의 빠르기로 이어져요."
           }
         },
         "ja": {
@@ -16610,7 +16646,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "눈 모양 버튼을 누르고 연주하듯 넘겨 보세요. ‘편집으로’를 누르면 선택한 카드로 돌아갑니다."
+            "value": "눈 모양 버튼을 누르고 연주하듯 넘겨 보세요. ‘편집으로’를 누르면 선택한 카드로 돌아가요."
           }
         },
         "ja": {
@@ -16646,7 +16682,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "1번 카드를 누르고 ‘합치기’를 선택하세요. 두 쪽이 위아래로 이어집니다."
+            "value": "1번 카드를 누르고 ‘합치기’를 선택하세요. 두 쪽이 위아래로 이어져요."
           }
         },
         "ja": {
@@ -16682,7 +16718,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "타이머 버튼에서 기록 방식을 고르세요. ‘첫 줄만 기록’은 둘째 줄이 시작될 때 한 번 누르면 나머지 줄을 예상합니다."
+            "value": "타이머 버튼에서 기록 방식을 고르세요. ‘첫 줄만 기록’은 둘째 줄이 시작될 때 한 번 누르면 나머지 줄을 예상해요."
           }
         },
         "ja": {
@@ -16754,7 +16790,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "누르면 바로 내 악보로 갑니다"
+            "value": "누르면 바로 내 악보로 가요"
           }
         },
         "ja": {
@@ -16790,7 +16826,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "둘째 줄이 시작될 때 누르면 나머지 줄을 예상합니다."
+            "value": "둘째 줄이 시작될 때 누르면 나머지 줄을 예상해요."
           }
         },
         "ja": {
@@ -16934,7 +16970,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에 저장한 음원 파일도 삭제됩니다."
+            "value": "이 기기에 저장한 음원 파일도 삭제돼요."
           }
         },
         "ja": {
@@ -16957,38 +16993,38 @@
         }
       }
     },
-    "The backing track list is unreadable. Saving and deleting are paused. Keep a copy of backings.json, restore the file, then reopen the score.": {
+    "Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. If that doesn’t help, import the score again and add your tracks there. This score keeps its page turns.": {
       "comment": "BackingTrack",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The backing track list is unreadable. Saving and deleting are paused. Keep a copy of backings.json, restore the file, then reopen the score."
+            "value": "Couldn’t read the backing track list, so saving and deleting are paused. Close the score and open it again. If that doesn’t help, import the score again and add your tracks there. This score keeps its page turns."
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "반주 목록을 읽지 못해 저장과 삭제를 중지했습니다. backings.json 원본을 보존한 뒤 파일을 복구하고 악보를 다시 여세요."
+            "value": "반주 목록을 읽지 못해 저장과 삭제를 멈췄어요. 악보를 닫았다가 다시 열어 주세요. 그래도 안 되면 악보를 한 번 더 가져와서 반주를 새로 연결하세요. 이 악보의 넘김 기록은 그대로 남아요."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "伴奏リストを読み込めないため、保存と削除を停止しました。backings.json の原本を保管し、ファイルを復元してから楽譜を開き直してください。"
+            "value": "伴奏リストを読み込めないため、保存と削除を停止しました。楽譜を閉じて開き直してください。それでも直らない場合は、楽譜をもう一度読み込み、そこに伴奏を追加してください。この楽譜の譜めくりの記録はそのまま残ります。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede leer la lista de pistas. Se han desactivado el guardado y la eliminación. Conserva una copia de backings.json, restaura el archivo y vuelve a abrir la partitura."
+            "value": "No se puede leer la lista de acompañamientos, así que no se puede guardar ni eliminar. Cierra la partitura y vuelve a abrirla. Si no se soluciona, importa la partitura otra vez y añade allí tus acompañamientos. Esta partitura conserva sus cambios de página."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler a lista de faixas. As ações de salvar e apagar foram suspensas. Guarde uma cópia de backings.json, restaure o arquivo e reabra a partitura."
+            "value": "Não foi possível ler a lista de acompanhamentos, por isso não dá para salvar nem apagar. Feche a partitura e abra de novo. Se não resolver, importe a partitura outra vez e adicione os acompanhamentos nela. Esta partitura mantém suas viradas."
           }
         }
       }
@@ -17006,7 +17042,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "마디 수를 읽지 못해 각 줄의 길이를 같게 예상합니다."
+            "value": "마디 수를 읽지 못해 각 줄의 길이를 같게 예상해요."
           }
         },
         "ja": {
@@ -17078,7 +17114,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "개발자는 사용자의 악보나 MR 파일을 받지 않습니다. 선택한 파일의 사본과 표지는 이 기기의 앱 보관함에 저장합니다."
+            "value": "개발자는 사용자의 악보나 음원 파일을 받지 않아요. 선택한 파일의 사본과 표지는 이 기기의 앱 보관함에 저장해요."
           }
         },
         "ja": {
@@ -17114,7 +17150,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "줄 순서가 바뀌어 기존 기록을 보관하고 있습니다. 원래 순서로 돌리거나 사본에서 새로 기록하세요."
+            "value": "줄 순서가 바뀌어 기존 기록을 보관하고 있어요. 원래 순서로 돌리거나 사본에서 새로 기록하세요."
           }
         },
         "ja": {
@@ -17186,7 +17222,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "같은 PDF가 여러 개 있습니다. 두 기기에서 함께 쓸 악보를 누르세요. 나머지 기록은 각각 별도 사본에 남습니다."
+            "value": "같은 PDF가 여러 개 있어요. 두 기기에서 함께 쓸 악보를 누르세요. 나머지 기록은 각각 별도 사본에 남아요."
           }
         },
         "ja": {
@@ -17222,7 +17258,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 쪽 구성을 사용합니다. 줄 수와 크기는 화면 맞춤에서 바꿀 수 있어요."
+            "value": "저장된 쪽 구성을 사용해요. 줄 수와 크기는 화면 맞춤에서 바꿀 수 있어요."
           }
         },
         "ja": {
@@ -17258,7 +17294,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장된 악보 정보가 손상되었습니다."
+            "value": "저장된 악보 정보가 손상됐어요."
           }
         },
         "ja": {
@@ -17294,7 +17330,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "편집 중 악보나 기록이 바뀌었습니다. 닫은 뒤 다시 편집하세요."
+            "value": "편집 중 악보나 기록이 바뀌었어요. 닫은 뒤 다시 편집하세요."
           }
         },
         "ja": {
@@ -17330,7 +17366,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "검색창에 악보 제목을 미리 채웁니다. ‘검색’을 누르면 검색어가 YouTube에 전송되니 개인정보는 먼저 지워 주세요."
+            "value": "검색창에 악보 제목을 미리 채워요. ‘검색’을 누르면 검색어가 YouTube에 전송되니 개인정보는 먼저 지워 주세요."
           }
         },
         "ja": {
@@ -17366,7 +17402,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "둘째 줄이 반주 끝보다 늦습니다. 시작 시각이나 빠르기를 확인하세요."
+            "value": "둘째 줄이 반주 끝보다 늦어요. 시작 시각이나 빠르기를 확인하세요."
           }
         },
         "ja": {
@@ -17474,7 +17510,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "아직 기록과 반주 길이가 없습니다. ‘영상 열기’를 누르고 반주에 맞춰 넘겨 보세요."
+            "value": "아직 기록과 반주 길이가 없어요. ‘영상 열기’를 누르고 반주에 맞춰 넘겨 보세요."
           }
         },
         "ja": {
@@ -17510,7 +17546,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기타 프로 파일은 손상되었거나 읽을 수 없습니다."
+            "value": "이 기타 프로 파일은 손상되었거나 읽을 수 없어요."
           }
         },
         "ja": {
@@ -17546,7 +17582,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "손상되었거나 올바르지 않은 PDF입니다."
+            "value": "손상되었거나 올바르지 않은 PDF예요."
           }
         },
         "ja": {
@@ -17582,7 +17618,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기에서 반주 파일을 찾을 수 없습니다. 다시 가져오세요."
+            "value": "이 기기에서 반주 파일을 찾을 수 없어요. 다시 가져오세요."
           }
         },
         "ja": {
@@ -17618,7 +17654,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "열린 영상을 닫고 다음에 사용할 때 다시 동의를 요청합니다. 영상은 반주 목록에서 삭제할 수 있습니다. 악보에 남은 넘김 기록은 타이밍 편집에서 따로 지울 수 있습니다."
+            "value": "열린 영상을 닫고 다음에 사용할 때 다시 동의를 요청해요. 영상은 반주 목록에서 삭제할 수 있어요. 악보에 남은 넘김 기록은 타이밍 편집에서 따로 지울 수 있어요."
           }
         },
         "ja": {
@@ -17654,7 +17690,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 기기의 편집 내용과 반주, 넘김 기록을 삭제합니다. 파일 앱의 원본과 iCloud에 저장한 기록은 남습니다."
+            "value": "이 기기의 편집 내용과 반주, 넘김 기록을 삭제해요. 파일 앱의 원본과 iCloud에 저장한 기록은 남아요."
           }
         },
         "ja": {
@@ -17690,7 +17726,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "악보로 열기에는 파일이 너무 큽니다."
+            "value": "악보로 열기에는 파일이 너무 커요."
           }
         },
         "ja": {
@@ -17726,7 +17762,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 파일에는 드럼처럼 줄이 없는 파트만 있습니다. 기타나 베이스가 들어 있는 파일을 골라 주세요."
+            "value": "이 파일에는 드럼처럼 줄이 없는 파트만 있어요. 기타나 베이스가 들어 있는 파일을 골라 주세요."
           }
         },
         "ja": {
@@ -17762,7 +17798,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 악보에는 D.C., D.S.나 코다가 있습니다. Segno는 그 자리로 뛰지 않고 적힌 순서대로 끝까지 연주합니다."
+            "value": "이 악보에는 D.C., D.S.나 코다가 있어요. Segno는 그 자리로 뛰지 않고 적힌 순서대로 끝까지 연주해요."
           }
         },
         "ja": {
@@ -17798,7 +17834,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "보관함에서 악보를 찾을 수 없습니다."
+            "value": "보관함에서 악보를 찾을 수 없어요."
           }
         },
         "ja": {
@@ -17906,7 +17942,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "편집 구간이 올바르지 않습니다. 페이지와 위아래 범위를 확인해 주세요."
+            "value": "편집 구간이 올바르지 않아요. 쪽과 위아래 범위를 확인해 주세요."
           }
         },
         "ja": {
@@ -17942,7 +17978,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 영상은 앱 안에서 재생할 수 없습니다 (%1$@). 다른 영상이나 MR을 선택하세요. 저장한 기록은 유지됩니다."
+            "value": "이 영상은 앱 안에서 재생할 수 없어요 (%1$@). 다른 영상이나 음원을 선택하세요. 저장한 기록은 유지돼요."
           }
         },
         "ja": {
@@ -18086,7 +18122,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다음 장까지 남은 시간"
+            "value": "다음 쪽까지 남은 시간"
           }
         },
         "ja": {
@@ -18158,7 +18194,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "다른 창에서 기록이 바뀌었습니다. 악보를 다시 열어 최신 기록을 확인하세요."
+            "value": "다른 창에서 기록이 바뀌었어요. 악보를 다시 열어 최신 기록을 확인하세요."
           }
         },
         "ja": {
@@ -18230,7 +18266,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새 기록을 적용하려면 악보 목록으로 돌아가서 다시 여세요."
+            "value": "새 기록을 적용하려면 내 악보로 돌아가서 다시 여세요."
           }
         },
         "ja": {
@@ -18626,7 +18662,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "넘김 기록은 악보에 저장됩니다. 영상과 음원은 연습할 때만 켜도 됩니다."
+            "value": "넘김 기록은 악보에 저장돼요. 영상과 음원은 연습할 때만 켜도 돼요."
           }
         },
         "ja": {
@@ -18662,7 +18698,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "넘김 시점 · 0.1초 단위"
+            "value": "넘김 시각 · 0.1초 단위"
           }
         },
         "ja": {
@@ -18950,7 +18986,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장하지 않은 제목, 구간, 순서 변경이 사라집니다."
+            "value": "저장하지 않은 제목, 구간, 순서 변경이 사라져요."
           }
         },
         "ja": {
@@ -19166,7 +19202,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "굽은 화살표로 카드 편집이나 도돌이표 자동 찾기를 취소하거나 다시 실행하세요. 편집기를 닫으면 기록은 사라집니다."
+            "value": "굽은 화살표로 카드 편집이나 도돌이표 자동 찾기를 취소하거나 다시 실행하세요. 편집기를 닫으면 기록은 사라져요."
           }
         },
         "ja": {
@@ -19202,7 +19238,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "같은 Apple 계정으로 두 기기에서 동기화를 켜고, 똑같은 PDF를 한 번씩 가져오세요. 각 화면에 보이는 줄 수에 맞춰 악보가 넘어갑니다."
+            "value": "같은 Apple 계정으로 두 기기에서 동기화를 켜고, 똑같은 PDF를 한 번씩 가져오세요. 각 화면에 보이는 줄 수에 맞춰 악보가 넘어가요."
           }
         },
         "ja": {
@@ -19346,7 +19382,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "영상 ID와 반주 이름은 기기에 저장하고, 넘김 시각은 악보에 따로 저장합니다. 영상을 닫으면 소리도 멈춥니다. 소리를 추출하거나 저장하지 않습니다."
+            "value": "영상 ID와 반주 이름은 기기에 저장하고, 넘김 시각은 악보에 따로 저장해요. 영상을 닫으면 소리도 멈춰요. 소리를 추출하거나 저장하지 않아요."
           }
         },
         "ja": {
@@ -19562,7 +19598,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "저장하면 바꾼 시각을 기준으로 나머지 시각을 다시 계산합니다."
+            "value": "저장하면 바꾼 시각을 기준으로 나머지 시각을 다시 계산해요."
           }
         },
         "ja": {
@@ -19670,7 +19706,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube 영상이 열려 있을 때는 음량만 바뀝니다. 악보와 MR에서는 이 옵션을 켜면 음량도 함께 바뀝니다."
+            "value": "YouTube 영상이 열려 있을 때는 음량만 바뀌어요. 악보와 음원에서는 이 옵션을 켜면 음량도 함께 바뀌어요."
           }
         },
         "ja": {
@@ -19850,7 +19886,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "나중에 ‘배치’에서 바꿀 수 있습니다."
+            "value": "나중에 ‘배치’에서 바꿀 수 있어요."
           }
         },
         "ja": {
@@ -19886,7 +19922,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "영상이나 음원 없이도 시간을 잴 수 있습니다. 기록은 이 악보에 저장됩니다."
+            "value": "영상이나 음원 없이도 시간을 잴 수 있어요. 기록은 이 악보에 저장돼요."
           }
         },
         "ja": {
@@ -20066,7 +20102,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube 응답이 없습니다. 인터넷 연결을 확인하고 다시 연결하세요. 저장한 기록은 그대로 남습니다."
+            "value": "YouTube 응답이 없어요. 인터넷 연결을 확인하고 다시 연결하세요. 저장한 기록은 그대로 남아요."
           }
         },
         "ja": {
@@ -20102,7 +20138,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "YouTube는 영상과 함께 재생됩니다. 소리만 들으려면 기기에 있는 음원 파일을 고르세요."
+            "value": "YouTube는 영상과 함께 재생돼요. 소리만 들으려면 기기에 있는 음원 파일을 고르세요."
           }
         },
         "ja": {
@@ -20210,7 +20246,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 계정이 바뀌어 동기화를 껐습니다. 새 계정을 사용하려면 다시 켜세요."
+            "value": "Apple 계정이 바뀌어 동기화를 껐어요. 새 계정을 사용하려면 다시 켜세요."
           }
         },
         "ja": {
@@ -20246,7 +20282,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PDF와 MR 파일을 YouTube에 보내지 않습니다. 동의하지 않아도 악보와 기기 음원을 쓸 수 있어요."
+            "value": "PDF와 음원 파일을 YouTube에 보내지 않아요. 동의하지 않아도 악보와 기기 음원을 쓸 수 있어요."
           }
         },
         "ja": {
@@ -20318,7 +20354,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "줄 배치나 연주 순서가 달라 기존 기록을 보관했습니다. 원래 순서로 돌리거나 사본에서 새로 기록하세요."
+            "value": "줄 배치나 연주 순서가 달라 기존 기록을 보관했어요. 원래 순서로 돌리거나 사본에서 새로 기록하세요."
           }
         },
         "ja": {
@@ -20390,7 +20426,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "기록한 타이밍과 순서는 그대로 유지됩니다."
+            "value": "기록한 타이밍과 순서는 그대로 유지돼요."
           }
         },
         "ja": {
@@ -20534,7 +20570,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud에는 넘김 시간, 연주 순서, 연습 속도, 같은 PDF인지 확인하는 식별값만 저장합니다. PDF 파일과 악보 제목, 음원, YouTube 링크는 동기화하지 않습니다."
+            "value": "iCloud에는 넘김 시각, 연주 순서, 연습 속도, 같은 PDF인지 확인하는 값만 저장해요. PDF 파일과 악보 제목, 음원, YouTube 링크는 동기화하지 않아요."
           }
         },
         "ja": {
