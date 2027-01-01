@@ -280,6 +280,38 @@ final class TurnSyncTests: XCTestCase {
         XCTAssertFalse(phone.sync.busy)
     }
 
+    /// A backup restored on a second device brings the same score ID along, not only the same PDF.
+    func testDevicesRestoredFromOneBackupNeverReplaceEachOthersMarks() async throws {
+        let item = try await score()
+        let file = BackingStore(score: item).timingURL
+        try write([4, 10], for: item)
+        let backup = try Data(contentsOf: file)
+        func move(firstTurn times: [Double], on device: UUID) throws {
+            let session = BackingSession(score: item, device: device)
+            session.restoreScoreTiming()
+            defer { session.disconnect() }
+            for time in times {
+                var track = try XCTUnwrap(session.active)
+                try track.rowTiming?.mark(visit: 1, at: time)
+                try session.saveEdits(track)
+            }
+        }
+        let tablet = try makeBook([item])
+        try move(firstTurn: [8, 9], on: UUID())
+        tablet.sync.setEnabled(true, for: tablet)
+        try await drain(tablet)
+        XCTAssertEqual(cloud.writes, 1)
+
+        try backup.write(to: file)
+        let phone = try makeBook([item])
+        try move(firstTurn: [6], on: UUID())
+        phone.sync.setEnabled(true, for: phone)
+        try await drain(phone)
+        XCTAssertEqual(try BackingStore(score: item).loadTiming()?.rows?.times[1], 6)
+        XCTAssertEqual(phone.sync.conflicts, [item.id])
+        XCTAssertEqual(cloud.writes, 1)
+    }
+
     func testMissingAccountSwitchAndOptOutBlockCloudWritesButNeverLocalMarks() async throws {
         let item = try await score()
         let book = try makeBook([item])

@@ -35,6 +35,13 @@ struct TurnKey: Hashable, Sendable {
 struct TurnHistory: Equatable, Codable, Sendable {
     private(set) var versions: [UUID: UInt64] = [:]
 
+    /// A restored backup puts the same score ID on a second device. Each device counts its own edits.
+    static func writer(for score: UUID, on device: UUID?) -> UUID {
+        guard let device else { return score }
+        let digest = SHA256.hash(data: Data((device.uuidString + score.uuidString).utf8))
+        return digest.withUnsafeBytes { UUID(uuid: $0.loadUnaligned(as: uuid_t.self)) }
+    }
+
     func advanced(by writer: UUID) -> Self {
         var next = self
         if next.versions[writer, default: 0] < UInt64.max {

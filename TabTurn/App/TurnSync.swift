@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// One drain per window. Taps queue just their own score; imports, foregrounding
 /// and iCloud notifications reconcile the shelf. Playback ticks never enter here.
@@ -244,7 +245,8 @@ final class TurnSync {
         do {
             try checkAccount(epoch)
             guard let bytes = try storage.read(key) else { return }
-            let copy = try await ScoreLibrary.shared.resolveConflict(bytes, key: key, for: score)
+            let writer = TurnHistory.writer(for: score.id, on: UIDevice.current.identifierForVendor)
+            let copy = try await ScoreLibrary.shared.resolveConflict(bytes, key: key, for: score, writer: writer)
             if let copy { await book.addSyncedCopy(copy) }
             await book.receivedTurns(score, replacing: score)
         } catch { problems[score.id] = error as? TurnSyncError ?? .invalid }
